@@ -58,6 +58,12 @@ afterEach(() => {
 });
 
 describe("LoginPage", () => {
+  it("shows the application name above the heading", () => {
+    stubApi(() => jsonResponse({ token: "t" }));
+    renderLogin();
+    expect(screen.getByText("Inventory")).toBeInTheDocument();
+  });
+
   it("signs in, stores the token and goes to the items page", async () => {
     const fetchMock = stubApi(() => jsonResponse({ token: "secret-token" }));
     const user = userEvent.setup();

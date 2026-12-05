@@ -56,3 +56,21 @@ td button {
 td:has(> a.sku) a {
   color: var(--color-accent);
 }
+a.sku {
+  white-space: nowrap;
+}
+@media (max-width: 599px) {
+  .col-narrow-hide {
+    display: none;
+  }
+}
+@media (max-width: 599px) {
+  td.col-name {
+    white-space: normal;
+  }
+  .table-wrap th,
+  .table-wrap td {
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
+  }
+}

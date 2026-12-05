@@ -16,15 +16,15 @@
 }
 
 .item-summary {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 0;
+  display: flex;
+  flex-wrap: wrap;
   margin: 0 0 var(--space-6);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   background: var(--color-surface);
 }
 .item-summary > div {
+  flex: 1 1 140px;
   padding: var(--space-2) var(--space-3);
   border-right: 1px solid var(--color-border);
   border-bottom: 1px solid var(--color-border);
