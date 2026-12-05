@@ -9,7 +9,8 @@ import { renderPr, SECRET } from './lib/pr.mjs';
 
 const here = import.meta.dirname;
 const root = path.dirname(here);
-const IMAGE = 'inventory-factory';
+// Overridable, so that a change to the factory can be rehearsed without touching the live image.
+const IMAGE = process.env.FACTORY_IMAGE || 'inventory-factory';
 const BASE_BRANCH = 'main';
 const AUTH = ['ANTHROPIC_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN'];
 const config = JSON.parse(fs.readFileSync(path.join(here, 'config.json'), 'utf8'));
@@ -28,6 +29,22 @@ function parsePlan(json) {
   return tasks;
 }
 
+// The most tasks that sit at the same dependency depth, which is how many can be built at once.
+export function planWidth(tasks) {
+  const depth = new Map();
+  for (const task of tasks) {
+    depth.set(task.id, 1 + Math.max(0, ...(task.after ?? []).map((id) => depth.get(id))));
+  }
+  const levels = [...depth.values()];
+  return Math.max(...levels.map((level) => levels.filter((other) => other === level).length));
+}
+
+// Two is the floor because nobody reviews their own work.
+function sizeFor(tasks) {
+  if (!tasks) return config.agents;
+  return Math.min(config.maxAutoAgents, Math.max(2, planWidth(tasks)));
+}
+
 // Optional "key: value" header lines, the request in plain words, then an optional plan.
 export function parseRequest(text) {
   const options = { agents: config.agents, budgetUsd: config.budgetUsd, deliver: 'none' };
@@ -36,7 +53,7 @@ export function parseRequest(text) {
     const header = /^(agents|budget|deliver|model):\s*(\S+)\s*$/.exec(lines[0]);
     if (!header) break;
     const [, key, value] = header;
-    if (key === 'agents') options.agents = Number(value);
+    if (key === 'agents') options.agents = value === 'auto' ? value : Number(value);
     if (key === 'budget') options.budgetUsd = Number(value);
     if (key === 'deliver') options.deliver = value;
     if (key === 'model') options.model = value;
@@ -46,8 +63,10 @@ export function parseRequest(text) {
   if (extra.length) throw new Error('the request file may contain only one plan');
   const request = body.trim();
   if (!request) throw new Error('the request file has no request text');
+  const tasks = plan === undefined ? undefined : parsePlan(plan);
+  if (options.agents === 'auto') options.agents = sizeFor(tasks);
   if (!Number.isInteger(options.agents) || options.agents < 1 || options.agents > config.maxAgents) {
-    throw new Error(`agents must be 1-${config.maxAgents}`);
+    throw new Error(`agents must be "auto" or 1-${config.maxAgents}`);
   }
   if (options.model && !/^claude-[a-z0-9-]+$/.test(options.model)) {
     throw new Error('model must be a Claude model id');
@@ -56,7 +75,7 @@ export function parseRequest(text) {
   if (!['none', 'branch', 'pr', 'merge'].includes(options.deliver)) {
     throw new Error('deliver must be "none", "branch", "pr" or "merge"');
   }
-  return { ...options, request, ...(plan !== undefined && { tasks: parsePlan(plan) }) };
+  return { ...options, request, ...(tasks && { tasks }) };
 }
 
 const git = (...args) => execFileSync('git', ['-C', root, ...args],
@@ -76,24 +95,29 @@ function assertOnBase() {
 }
 
 // The repository's own CI sees a different machine than the factory does, so wait for it too.
-export async function waitForChecks(url, { attempts = 30, delayMs = 5000 } = {}) {
+// Waiting on "any check" is not enough: a third-party check can pass before CI has even started.
+// So wait for the workflow runs of exactly this commit, then for whatever else is attached.
+export async function waitForChecks(url, sha, { attempts = 60, delayMs = 5000 } = {}) {
   if (!fs.existsSync(path.join(root, '.github', 'workflows'))) return;
-  const gh = (args, options) => spawnSync('gh', ['pr', 'checks', url, ...args],
-    { cwd: root, encoding: 'utf8', ...options });
-  // GitHub registers checks a little after the pull request appears.
-  for (let attempt = 1; !gh(['--json', 'name']).stdout.includes('"name"'); attempt += 1) {
-    if (attempt >= attempts) throw new Error(`not merged: no CI checks appeared for ${url}`);
+  const gh = (args, options) => spawnSync('gh', args, { cwd: root, encoding: 'utf8', ...options });
+  const passes = (args) => gh(args, { stdio: 'inherit' }).status === 0;
+  const listRuns = () => JSON.parse(gh(['run', 'list', '--commit', sha, '--event', 'pull_request',
+    '--json', 'databaseId']).stdout || '[]');
+  let runs = listRuns();
+  for (let attempt = 1; !runs.length; attempt += 1) {
+    if (attempt >= attempts) throw new Error(`not merged: CI never started for ${url}`);
     await sleep(delayMs);
+    runs = listRuns();
   }
-  if (gh(['--watch', '--fail-fast'], { stdio: 'inherit' }).status !== 0) {
-    throw new Error(`not merged: CI did not pass for ${url}`);
-  }
+  const green = runs.every((run) => passes(['run', 'watch', String(run.databaseId), '--exit-status']))
+    && passes(['pr', 'checks', url, '--watch', '--fail-fast']);
+  if (!green) throw new Error(`not merged: CI did not pass for ${url}`);
 }
 
 // Merges exactly the commit that passed the gates, then brings the checkout up to date.
 async function merge(id, url) {
-  await waitForChecks(url);
   const head = git('rev-parse', `factory/${id}`).trim();
+  await waitForChecks(url, head);
   execFileSync('gh', ['pr', 'merge', url, '--merge', '--admin', '--match-head-commit', head],
     { cwd: root, stdio: 'inherit' });
   git('pull', '--quiet', '--ff-only', 'origin', BASE_BRANCH);
