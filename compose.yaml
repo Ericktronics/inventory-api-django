@@ -1,0 +1,97 @@
+# Local development only. Debug mode is on, so ports are published on loopback only.
+# Use it through the Justfile: `just up`, `just check`.
+name: inventory
+
+# Throwaway values for containers on this machine. Never reuse them anywhere else.
+x-django-env: &django-env
+  DJANGO_SECRET_KEY: local-docker-dev-key-not-a-secret-never-use-in-production
+  DJANGO_DEBUG: "true"
+
+services:
+  backend:
+    build: ./backend
+    init: true
+    environment:
+      <<: *django-env
+      # "backend" is the Host header the frontend's dev proxy sends.
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,backend
+      # A volume, so containers never touch backend/db.sqlite3 on the host.
+      SQLITE_PATH: /data/db.sqlite3
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    volumes:
+      - ./backend:/app
+      - db:/data
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/admin/login/')"
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+  frontend:
+    image: node:24-bookworm-slim
+    init: true
+    working_dir: /app
+    # Reinstalls only when package-lock.json has changed since the last start.
+    command:
+      - sh
+      - -c
+      - |
+        sum="$$(sha256sum package-lock.json)"
+        if [ "$$sum" != "$$(cat node_modules/.lock-sum 2>/dev/null)" ]; then
+          npm ci && echo "$$sum" > node_modules/.lock-sum || exit 1
+        fi
+        exec npm run dev -- --host 0.0.0.0 --port 5173 --strictPort
+    environment:
+      VITE_API_TARGET: http://backend:8000
+    ports:
+      - "127.0.0.1:${WEB_PORT:-5173}:5173"
+    volumes:
+      - ./frontend:/app
+      - web-modules:/app/node_modules
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:5173/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+      interval: 3s
+      timeout: 5s
+      retries: 60
+
+  # Runs checks and generators; `just up` does not start it. Its node_modules and
+  # virtualenv are volumes, because packages installed on the host do not run on Linux.
+  tools:
+    profiles: [tools]
+    build: ./docker/tools
+    init: true
+    ipc: host
+    environment:
+      <<: *django-env
+      # Throwaway, so checks never open backend/db.sqlite3 on the host.
+      SQLITE_PATH: /tmp/tools.sqlite3
+    volumes:
+      - .:/repo
+      - tools-venv:/opt/venv
+      - tools-npm:/root/.npm
+      - tools-frontend-modules:/repo/frontend/node_modules
+      - tools-e2e-modules:/repo/e2e/node_modules
+      - tools-bruno-modules:/repo/bruno/node_modules
+      - tools-factory-modules:/repo/factory/node_modules
+
+volumes:
+  db:
+  web-modules:
+  tools-venv:
+  tools-npm:
+  tools-frontend-modules:
+  tools-e2e-modules:
+  tools-bruno-modules:
+  tools-factory-modules:

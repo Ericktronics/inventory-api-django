@@ -1,0 +1,6 @@
+# Only the dependency files are needed to build; source is mounted at run time.
+# Everything else, including .env and db.sqlite3, stays out of the image.
+*
+!pyproject.toml
+!uv.lock
+!.python-version

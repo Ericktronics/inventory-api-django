@@ -4,10 +4,20 @@ Four suites live in this repository. Each has its own commands and its own depen
 Run them from the directory shown. Every command exits on its own; none starts a server in
 the foreground, except `npm run dev` and `runserver`, which are for manual use only.
 
+## With Docker
+
+`just check` runs every suite below, and the software factory's checks, in one container image
+(`docker/tools/Dockerfile`). It needs only Docker and `just`; no `.env`, Python or Node.
+Run one suite with `just test-backend`, `just test-frontend`, `just test-bruno`,
+`just test-e2e` or `just test-factory`. The container keeps its own `node_modules` and
+virtualenv in Docker volumes, so it does not disturb the ones on your machine.
+
+The rest of this document is for running the suites without Docker.
+
 | Suite | Directory | Tests | Needs |
 |---|---|---|---|
-| Backend | `backend/` | Django test runner, 54 tests | Python 3.13, `uv`, `.env` |
-| Frontend | `frontend/` | Vitest and Testing Library, 49 tests, plus ESLint and a build | Node 24 |
+| Backend | `backend/` | Django test runner, 55 tests | Python 3.13, `uv`, `.env` |
+| Frontend | `frontend/` | Vitest and Testing Library, 50 tests, plus ESLint and a build | Node 24 |
 | End-to-end | `e2e/` | Playwright, 7 browser and API tests on a temporary database | Node 24, `uv`, Chromium |
 | Bruno | `bruno/` | generator unit tests (`node --test`) and a collection freshness check | Node 24, `uv`, `.env` |
 
@@ -29,7 +39,7 @@ Run from `backend/` (`cd backend`).
 
 ```bash
 cd backend
-uv run python manage.py test                                  # all 54 tests
+uv run python manage.py test                                  # all 55 tests
 uv run python manage.py test suppliers                        # one app
 uv run python manage.py test catalog.tests.test_services.RecordMovementTests
 uv run python manage.py test catalog.tests.test_services.RecordMovementTests.test_adjustment_can_reduce_stock
@@ -52,7 +62,7 @@ Run from `frontend/`.
 ```bash
 npm ci                # install exactly what package-lock.json says
 npm run lint          # prettier --check, eslint, type check (npm run format fixes formatting)
-npm test              # vitest run: 49 tests in jsdom
+npm test              # vitest run: 50 tests in jsdom
 npm run build         # vite build into dist/ (git-ignored)
 npm run dev           # dev server with /api proxied to http://127.0.0.1:8000 (manual use)
 ```

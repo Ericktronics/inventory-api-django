@@ -6,6 +6,20 @@ Inventory and stock-ledger REST API: Django 6.1 + Django REST Framework, Python 
 
 ## Commands
 
+With Docker (`compose.yaml`, `Justfile`; needs only Docker and `just`):
+
+```bash
+just up              # API on :8000, web on :5173; migrates and seeds
+just superuser       # interactive: create a login account
+just check           # every suite CI runs; or test-backend, test-frontend, test-bruno, test-e2e, test-factory
+just generate        # after an API change: frontend API types and Bruno collection
+just down            # stop; `just reset` also deletes the Docker database
+```
+
+Keep the `Justfile` check recipes in step with `.github/workflows/ci.yml`. The Playwright image tag in `docker/tools/Dockerfile` must match `@playwright/test` in `e2e/package.json`.
+
+Without Docker:
+
 ```bash
 cd backend
 uv sync
