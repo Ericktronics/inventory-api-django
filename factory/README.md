@@ -47,7 +47,8 @@ pushes it and opens a pull request. Pull requests need the GitHub CLI (`gh auth 
 host, and are filled from `.github/pull_request_template.md`. Containers never get GitHub access.
 A `--fake` run never opens one.
 
-`deliver: merge` opens the pull request and merges it once the gates pass, **with nobody reviewing
+`deliver: merge` opens the pull request and merges it once the gates and the pull request's CI
+checks pass, **with nobody reviewing
 the diff**. It merges with `gh pr merge --admin`, so your GitHub login must be allowed to bypass the
 rules on `main`. It only starts from a clean `main` checkout that matches `origin/main`, and
 fast-forwards that checkout after merging. Gates cannot judge design or whether every acceptance
