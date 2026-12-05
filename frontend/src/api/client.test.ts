@@ -10,7 +10,9 @@ function jsonResponse(body: unknown, status = 200) {
 }
 
 function stubFetch(response: Response) {
-  const fetchMock = vi.fn<(path: string, init?: RequestInit) => Promise<Response>>(async () => response);
+  const fetchMock = vi.fn<(path: string, init?: RequestInit) => Promise<Response>>(
+    async () => response,
+  );
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
 }
@@ -112,7 +114,9 @@ describe("apiFetch errors", () => {
   });
 
   it("reports DRF throttling (429) with its detail and no field errors", async () => {
-    stubFetch(jsonResponse({ detail: "Request was throttled. Expected available in 60 seconds." }, 429));
+    stubFetch(
+      jsonResponse({ detail: "Request was throttled. Expected available in 60 seconds." }, 429),
+    );
 
     const error = await captureError(apiFetch("/api/v1/auth/token/", { method: "POST", body: {} }));
 

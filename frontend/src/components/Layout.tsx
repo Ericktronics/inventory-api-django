@@ -14,20 +14,22 @@ export default function Layout() {
   return (
     <div className="app">
       <header className="app-header">
-        <strong>Inventory</strong>
-        <nav aria-label="Main">
+        <strong className="app-brand">Inventory</strong>
+        <nav aria-label="Main" className="app-nav">
           {LINKS.map((link) => (
             <NavLink key={link.to} to={link.to}>
               {link.label}
             </NavLink>
           ))}
         </nav>
-        <span>{user?.username}</span>
-        <button type="button" onClick={() => logout()}>
-          Log out
-        </button>
+        <span className="app-user">
+          {user?.username}
+          <button type="button" onClick={() => logout()}>
+            Log out
+          </button>
+        </span>
       </header>
-      <main>
+      <main className="app-main">
         <Outlet />
       </main>
     </div>

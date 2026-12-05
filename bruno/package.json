@@ -8,12 +8,14 @@
     "node": ">=24"
   },
   "scripts": {
+    "format": "prettier --write .",
     "generate": "node generate.ts generate",
-    "check": "tsc --noEmit && node generate.ts check",
+    "check": "prettier --check . && tsc --noEmit && node generate.ts check",
     "test": "node --test test/*.test.ts"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
+    "prettier": "3.10.2",
     "typescript": "^5.9.3"
   }
 }

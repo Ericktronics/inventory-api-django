@@ -32,7 +32,7 @@ export default function ItemEditPage() {
   const { id = "" } = useParams();
   return (
     <div>
-      <p>
+      <p className="page-back">
         <Link to={`/items/${id}`}>Back to item</Link>
       </p>
       <h1>Edit item</h1>

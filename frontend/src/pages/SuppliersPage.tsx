@@ -1,10 +1,14 @@
 import { useState } from "react";
 import { useAuth } from "../auth/AuthContext.tsx";
 import { createResource, listResource, updateResource } from "../api/resources.ts";
+import EmptyState from "../components/EmptyState.tsx";
 import ErrorMessage, { toDisplayable, type DisplayableError } from "../components/ErrorMessage.tsx";
 import Loading from "../components/Loading.tsx";
 import Pagination from "../components/Pagination.tsx";
-import ResourceForm, { type ResourceField, type ResourceValues } from "../components/ResourceForm.tsx";
+import ResourceForm, {
+  type ResourceField,
+  type ResourceValues,
+} from "../components/ResourceForm.tsx";
 import useApi from "../hooks/useApi.ts";
 import type { ChangeEvent } from "react";
 
@@ -82,6 +86,7 @@ export default function SuppliersPage() {
 
   // Retiring is a soft delete: the supplier keeps its history.
   async function retire(supplier: Supplier) {
+    if (!window.confirm(`Retire supplier "${supplier.name}"?`)) return;
     setActionError(null);
     try {
       await updateResource(PATH, supplier.id, { is_active: false });
@@ -95,14 +100,16 @@ export default function SuppliersPage() {
 
   return (
     <section>
-      <h1>Suppliers</h1>
+      <header className="page-header">
+        <h1>Suppliers</h1>
+      </header>
       <div className="toolbar">
         <label>
-          Search{" "}
+          Search
           <input type="search" value={search} onChange={changeFilter(setSearch)} />
         </label>
         <label>
-          Status{" "}
+          Status
           <select value={isActive} onChange={changeFilter(setIsActive)}>
             {STATUS_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -112,7 +119,7 @@ export default function SuppliersPage() {
           </select>
         </label>
         {isStaff && (
-          <button type="button" onClick={() => openPanel("new")}>
+          <button type="button" className="toolbar-action" onClick={() => openPanel("new")}>
             New supplier
           </button>
         )}
@@ -136,43 +143,49 @@ export default function SuppliersPage() {
 
       {!loading && !error && (
         <>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Name</th>
-                <th scope="col">Email</th>
-                <th scope="col">Phone</th>
-                <th scope="col">Status</th>
-                {isStaff && <th scope="col">Actions</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((supplier) => (
-                <tr key={supplier.id}>
-                  <td>{supplier.name}</td>
-                  <td>{supplier.email}</td>
-                  <td>{supplier.phone}</td>
-                  <td>{supplier.is_active ? "Active" : "Retired"}</td>
-                  {isStaff && (
-                    <td>
-                      <button type="button" onClick={() => openPanel(supplier)}>
-                        Edit
-                      </button>
-                      {supplier.is_active && (
-                        <>
-                          {" "}
-                          <button type="button" onClick={() => retire(supplier)}>
-                            Retire
-                          </button>
-                        </>
-                      )}
-                    </td>
-                  )}
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Email</th>
+                  <th scope="col">Phone</th>
+                  <th scope="col">Status</th>
+                  {isStaff && <th scope="col">Actions</th>}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          {rows.length === 0 && <p>No suppliers found.</p>}
+              </thead>
+              <tbody>
+                {rows.map((supplier) => (
+                  <tr key={supplier.id}>
+                    <td>{supplier.name}</td>
+                    <td>{supplier.email}</td>
+                    <td>{supplier.phone}</td>
+                    <td>{supplier.is_active ? "Active" : "Retired"}</td>
+                    {isStaff && (
+                      <td>
+                        <button type="button" onClick={() => openPanel(supplier)}>
+                          Edit
+                        </button>
+                        {supplier.is_active && (
+                          <>
+                            {" "}
+                            <button
+                              type="button"
+                              className="danger"
+                              onClick={() => retire(supplier)}
+                            >
+                              Retire
+                            </button>
+                          </>
+                        )}
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {rows.length === 0 && <EmptyState title="No suppliers found." />}
           <Pagination page={page} count={data?.count ?? 0} onPageChange={setPage} />
         </>
       )}

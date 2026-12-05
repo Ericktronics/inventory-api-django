@@ -7,11 +7,14 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "tsc --noEmit && playwright test"
+    "test": "prettier --check . && tsc --noEmit && playwright test",
+    "format": "prettier --write .",
+    "screenshots": "playwright test --config screenshots.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",
     "@types/node": "^24.19.4",
+    "prettier": "3.10.2",
     "typescript": "^5.9.3"
   }
 }

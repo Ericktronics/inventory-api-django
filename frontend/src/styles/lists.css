@@ -1,0 +1,58 @@
+/* List screens: items, low stock, categories, suppliers. */
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.page-header h1 {
+  margin: 0;
+}
+
+.toolbar .field,
+.toolbar > label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.toolbar .field label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.toolbar input,
+.toolbar select {
+  font-size: var(--text-md);
+  font-weight: 400;
+  width: auto;
+  min-width: 120px;
+}
+.toolbar input[type="number"] {
+  min-width: 96px;
+  width: 96px;
+}
+.toolbar-action {
+  margin-left: auto;
+}
+
+td .danger {
+  margin-left: var(--space-1);
+}
+td button {
+  min-height: 24px;
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+}
+.table-wrap + .empty-state,
+.toolbar + .empty-state {
+  margin-top: var(--space-3);
+}
+.table-wrap + .empty-state {
+  border-style: solid;
+}
+td:has(> a.sku) a {
+  color: var(--color-accent);
+}

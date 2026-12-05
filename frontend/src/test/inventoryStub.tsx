@@ -12,8 +12,16 @@ interface RouteRequest {
 }
 type Routes = Record<string, (request: RouteRequest) => unknown>;
 
-export const STAFF_USER: CurrentUser = { username: "ada", is_staff: true, can_record_movement: true };
-export const CLERK_USER: CurrentUser = { username: "grace", is_staff: false, can_record_movement: false };
+export const STAFF_USER: CurrentUser = {
+  username: "ada",
+  is_staff: true,
+  can_record_movement: true,
+};
+export const CLERK_USER: CurrentUser = {
+  username: "grace",
+  is_staff: false,
+  can_record_movement: false,
+};
 
 export function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {

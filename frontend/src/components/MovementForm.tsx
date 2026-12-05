@@ -37,7 +37,9 @@ interface MovementFormProps {
 export default function MovementForm({ itemId, onRecorded }: MovementFormProps) {
   const suppliers = useApi(listActiveSuppliers, []);
   const [form, setForm] = useState<MovementFormValues>(EMPTY_FORM);
-  const [error, setError] = useState<(DisplayableError & { fieldErrors?: FieldErrors | null }) | null>(null);
+  const [error, setError] = useState<
+    (DisplayableError & { fieldErrors?: FieldErrors | null }) | null
+  >(null);
   const [saved, setSaved] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -70,55 +72,67 @@ export default function MovementForm({ itemId, onRecorded }: MovementFormProps) 
   }
 
   return (
-    <form aria-label="Record movement" onSubmit={handleSubmit}>
+    <form className="movement-form" aria-label="Record movement" onSubmit={handleSubmit}>
       <h2>Record movement</h2>
 
-      <label htmlFor="movement-kind">Kind</label>
-      <select id="movement-kind" value={form.kind} onChange={(e) => update("kind", e.target.value)}>
-        {KINDS.map((kind) => (
-          <option key={kind.value} value={kind.value}>
-            {kind.label}
-          </option>
-        ))}
-      </select>
+      <div className="field">
+        <label htmlFor="movement-kind">Kind</label>
+        <select
+          id="movement-kind"
+          value={form.kind}
+          onChange={(e) => update("kind", e.target.value)}
+        >
+          {KINDS.map((kind) => (
+            <option key={kind.value} value={kind.value}>
+              {kind.label}
+            </option>
+          ))}
+        </select>
+      </div>
 
-      <label htmlFor="movement-quantity">Quantity</label>
-      <input
-        id="movement-quantity"
-        type="number"
-        step="1"
-        // Adjustments are signed; receive and issue must be positive.
-        min={isAdjust ? undefined : 1}
-        required
-        value={form.quantity}
-        onChange={(e) => update("quantity", e.target.value)}
-      />
+      <div className="field">
+        <label htmlFor="movement-quantity">Quantity</label>
+        <input
+          id="movement-quantity"
+          type="number"
+          step="1"
+          // Adjustments are signed; receive and issue must be positive.
+          min={isAdjust ? undefined : 1}
+          required
+          value={form.quantity}
+          onChange={(e) => update("quantity", e.target.value)}
+        />
+      </div>
 
-      <label htmlFor="movement-note">{isAdjust ? "Note (required)" : "Note"}</label>
-      <input
-        id="movement-note"
-        type="text"
-        maxLength={255}
-        required={isAdjust}
-        value={form.note}
-        onChange={(e) => update("note", e.target.value)}
-      />
+      <div className="field">
+        <label htmlFor="movement-note">{isAdjust ? "Note (required)" : "Note"}</label>
+        <input
+          id="movement-note"
+          type="text"
+          maxLength={255}
+          required={isAdjust}
+          value={form.note}
+          onChange={(e) => update("note", e.target.value)}
+        />
+      </div>
 
       {isReceive && (
         <>
-          <label htmlFor="movement-supplier">Supplier</label>
-          <select
-            id="movement-supplier"
-            value={form.supplier}
-            onChange={(e) => update("supplier", e.target.value)}
-          >
-            <option value="">No supplier</option>
-            {suppliers.data?.results.map((supplier) => (
-              <option key={supplier.id} value={supplier.id}>
-                {supplier.name}
-              </option>
-            ))}
-          </select>
+          <div className="field">
+            <label htmlFor="movement-supplier">Supplier</label>
+            <select
+              id="movement-supplier"
+              value={form.supplier}
+              onChange={(e) => update("supplier", e.target.value)}
+            >
+              <option value="">No supplier</option>
+              {suppliers.data?.results.map((supplier) => (
+                <option key={supplier.id} value={supplier.id}>
+                  {supplier.name}
+                </option>
+              ))}
+            </select>
+          </div>
           {suppliers.error && <ErrorMessage error={suppliers.error} />}
         </>
       )}
@@ -126,9 +140,7 @@ export default function MovementForm({ itemId, onRecorded }: MovementFormProps) 
       {error?.fieldErrors ? (
         <ul className="field-errors">
           {Object.entries(error.fieldErrors).map(([field, messages]) => (
-            <li key={field}>
-              {`${FIELD_LABELS[field] ?? field}: ${[messages].flat().join(" ")}`}
-            </li>
+            <li key={field}>{`${FIELD_LABELS[field] ?? field}: ${[messages].flat().join(" ")}`}</li>
           ))}
         </ul>
       ) : (

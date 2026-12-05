@@ -28,7 +28,7 @@ function NewItemForm() {
 export default function ItemNewPage() {
   return (
     <div>
-      <p>
+      <p className="page-back">
         <Link to="/items">Back to items</Link>
       </p>
       <h1>New item</h1>

@@ -9,7 +9,14 @@ import Loading from "../components/Loading.tsx";
 import Pagination from "../components/Pagination.tsx";
 import useApi from "../hooks/useApi.ts";
 
-const FILTER_KEYS = ["search", "category", "is_active", "min_price", "max_price", "ordering"] as const;
+const FILTER_KEYS = [
+  "search",
+  "category",
+  "is_active",
+  "min_price",
+  "max_price",
+  "ordering",
+] as const;
 
 const ORDERINGS = [
   { value: "name", label: "Name A–Z" },
@@ -72,76 +79,92 @@ export default function ItemsPage() {
     <section>
       <header className="page-header">
         <h1>Items</h1>
-        {user?.is_staff && <Link to="/items/new">New item</Link>}
+        {user?.is_staff && (
+          <Link to="/items/new" className="button button-primary">
+            New item
+          </Link>
+        )}
       </header>
 
-      <form aria-label="Filter items" onSubmit={applyFilters}>
-        <label htmlFor="filter-search">Search</label>
-        <input
-          id="filter-search"
-          type="search"
-          value={draft.search ?? ""}
-          onChange={(e) => updateDraft("search", e.target.value)}
-        />
+      <form aria-label="Filter items" className="toolbar" onSubmit={applyFilters}>
+        <div className="field">
+          <label htmlFor="filter-search">Search</label>
+          <input
+            id="filter-search"
+            type="search"
+            value={draft.search ?? ""}
+            onChange={(e) => updateDraft("search", e.target.value)}
+          />
+        </div>
 
-        <label htmlFor="filter-category">Category</label>
-        <select
-          id="filter-category"
-          value={draft.category ?? ""}
-          onChange={(e) => updateDraft("category", e.target.value)}
-        >
-          <option value="">All categories</option>
-          {categories.data?.results.map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.name}
-            </option>
-          ))}
-        </select>
+        <div className="field">
+          <label htmlFor="filter-category">Category</label>
+          <select
+            id="filter-category"
+            value={draft.category ?? ""}
+            onChange={(e) => updateDraft("category", e.target.value)}
+          >
+            <option value="">All categories</option>
+            {categories.data?.results.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
+            ))}
+          </select>
+        </div>
 
-        <label htmlFor="filter-status">Status</label>
-        <select
-          id="filter-status"
-          value={draft.is_active ?? ""}
-          onChange={(e) => updateDraft("is_active", e.target.value)}
-        >
-          <option value="">Active and inactive</option>
-          <option value="true">Active</option>
-          <option value="false">Inactive</option>
-        </select>
+        <div className="field">
+          <label htmlFor="filter-status">Status</label>
+          <select
+            id="filter-status"
+            value={draft.is_active ?? ""}
+            onChange={(e) => updateDraft("is_active", e.target.value)}
+          >
+            <option value="">Active and inactive</option>
+            <option value="true">Active</option>
+            <option value="false">Inactive</option>
+          </select>
+        </div>
 
-        <label htmlFor="filter-min-price">Min price</label>
-        <input
-          id="filter-min-price"
-          type="number"
-          min="0"
-          step="0.01"
-          value={draft.min_price ?? ""}
-          onChange={(e) => updateDraft("min_price", e.target.value)}
-        />
+        <div className="field">
+          <label htmlFor="filter-min-price">Min price</label>
+          <input
+            id="filter-min-price"
+            type="number"
+            min="0"
+            step="0.01"
+            value={draft.min_price ?? ""}
+            onChange={(e) => updateDraft("min_price", e.target.value)}
+          />
+        </div>
 
-        <label htmlFor="filter-max-price">Max price</label>
-        <input
-          id="filter-max-price"
-          type="number"
-          min="0"
-          step="0.01"
-          value={draft.max_price ?? ""}
-          onChange={(e) => updateDraft("max_price", e.target.value)}
-        />
+        <div className="field">
+          <label htmlFor="filter-max-price">Max price</label>
+          <input
+            id="filter-max-price"
+            type="number"
+            min="0"
+            step="0.01"
+            value={draft.max_price ?? ""}
+            onChange={(e) => updateDraft("max_price", e.target.value)}
+          />
+        </div>
 
-        <label htmlFor="filter-ordering">Sort by</label>
-        <select
-          id="filter-ordering"
-          value={draft.ordering ?? ""}
-          onChange={(e) => updateDraft("ordering", e.target.value)}
-        >
-          <option value="">Default</option>
-          {ORDERINGS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+        <div className="field">
+          <label htmlFor="filter-ordering">Sort by</label>
+          <select
+            id="filter-ordering"
+            value={draft.ordering ?? ""}
+            onChange={(e) => updateDraft("ordering", e.target.value)}
+          >
+            <option value="">Default</option>
+            {ORDERINGS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </div>
 
         <button type="submit">Apply</button>
       </form>

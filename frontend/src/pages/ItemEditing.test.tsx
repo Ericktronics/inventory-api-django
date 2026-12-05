@@ -3,13 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { findCall } from "../test/fetchStub.ts";
 import type { Item } from "../api/inventory.ts";
-import {
-  CLERK_USER,
-  jsonResponse,
-  makeItem,
-  page,
-  renderApp,
-} from "../test/inventoryStub.tsx";
+import { CLERK_USER, jsonResponse, makeItem, page, renderApp } from "../test/inventoryStub.tsx";
 
 const ITEMS_PATH = "/api/v1/items/";
 const ITEM_PATH = "/api/v1/items/1/";
@@ -78,9 +72,10 @@ describe("ItemNewPage", () => {
       "sku-error",
     );
     expect(screen.getByLabelText("SKU")).toHaveAttribute("aria-invalid", "true");
-    expect(
-      screen.getByText("Ensure this value is greater than or equal to 0."),
-    ).toHaveAttribute("id", "price-error");
+    expect(screen.getByText("Ensure this value is greater than or equal to 0.")).toHaveAttribute(
+      "id",
+      "price-error",
+    );
     expect(screen.getByLabelText("Name")).not.toHaveAttribute("aria-invalid");
   });
 
@@ -154,9 +149,7 @@ describe("ItemEditPage", () => {
     await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     await waitFor(() =>
-      expect(
-        fetchMock.mock.calls.some(([, init]) => init?.method === "PATCH"),
-      ).toBe(true),
+      expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PATCH")).toBe(true),
     );
     const patch = findCall(fetchMock, "PATCH");
     const body = patch.body;
@@ -192,4 +185,3 @@ describe("ItemEditPage", () => {
     expect(urls.some((url) => url.startsWith("/api/v1/categories/"))).toBe(false);
   });
 });
-

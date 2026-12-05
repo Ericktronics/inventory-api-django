@@ -73,7 +73,9 @@ export default function ResourceForm({
                   {...common}
                   type="checkbox"
                   checked={Boolean(values[field.name])}
-                  onChange={(event: ChangeEvent<HTMLInputElement>) => update(field.name, event.target.checked)}
+                  onChange={(event: ChangeEvent<HTMLInputElement>) =>
+                    update(field.name, event.target.checked)
+                  }
                 />{" "}
                 {field.label}
               </label>
@@ -83,7 +85,8 @@ export default function ResourceForm({
         }
 
         const value = String(values[field.name] ?? "");
-        const onChange = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => update(field.name, event.target.value);
+        const onChange = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+          update(field.name, event.target.value);
         return (
           <div className="form-row" key={field.name}>
             <label htmlFor={id}>{field.label}</label>
