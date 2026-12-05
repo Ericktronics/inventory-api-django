@@ -10,8 +10,10 @@ export default function ItemTable({ items }: { items: Item[] }) {
           <tr>
             <th scope="col">SKU</th>
             <th scope="col">Name</th>
-            <th scope="col">Category</th>
-            <th scope="col" className="num">
+            <th scope="col" className="col-narrow-hide">
+              Category
+            </th>
+            <th scope="col" className="num col-narrow-hide">
               Price
             </th>
             <th scope="col" className="num">
@@ -28,9 +30,9 @@ export default function ItemTable({ items }: { items: Item[] }) {
                   {item.sku}
                 </Link>
               </td>
-              <td>{item.name}</td>
-              <td>{item.category_name}</td>
-              <td className="num">{item.price}</td>
+              <td className="col-name">{item.name}</td>
+              <td className="col-narrow-hide">{item.category_name}</td>
+              <td className="num col-narrow-hide">{item.price}</td>
               <td className="num">{item.stock}</td>
               <td>
                 {item.is_low_stock && <span className="badge badge-low">Low stock</span>}
