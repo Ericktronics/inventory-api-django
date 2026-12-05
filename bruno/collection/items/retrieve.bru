@@ -1,0 +1,19 @@
+meta {
+  name: GET /api/v1/items/:id/
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/v1/items/:id/
+  body: none
+  auth: none
+}
+
+params:path {
+  id:
+}
+
+headers {
+  Authorization: Token {{token}}
+}

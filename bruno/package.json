@@ -1,0 +1,15 @@
+{
+  "name": "inventory-api-bruno",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Generates the Bruno collection for the Inventory API from its OpenAPI schema",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "generate": "node generate.mjs generate",
+    "check": "node generate.mjs check",
+    "test": "node --test test/generate.test.mjs"
+  }
+}

@@ -1,0 +1,15 @@
+meta {
+  name: GET /api/v1/categories/
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/categories/
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Token {{token}}
+}

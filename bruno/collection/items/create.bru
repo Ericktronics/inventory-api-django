@@ -1,0 +1,27 @@
+meta {
+  name: POST /api/v1/items/
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/items/
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Token {{token}}
+}
+
+body:json {
+  {
+    "category": 0,
+    "description": "",
+    "is_active": false,
+    "name": "",
+    "price": "",
+    "reorder_level": 0,
+    "sku": ""
+  }
+}
