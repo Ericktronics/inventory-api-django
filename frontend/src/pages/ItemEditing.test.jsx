@@ -7,7 +7,7 @@ import {
   makeItem,
   page,
   renderApp,
-} from "../test/inventoryStub.jsx";
+} from "../test/inventoryStub.tsx";
 
 const ITEMS_PATH = "/api/v1/items/";
 const ITEM_PATH = "/api/v1/items/1/";

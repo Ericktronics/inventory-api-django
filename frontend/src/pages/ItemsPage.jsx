@@ -2,11 +2,11 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { listCategories, listItems } from "../api/inventory.ts";
 import { useAuth } from "../auth/AuthContext.tsx";
-import EmptyState from "../components/EmptyState.jsx";
-import ErrorMessage from "../components/ErrorMessage.jsx";
-import ItemTable from "../components/ItemTable.jsx";
-import Loading from "../components/Loading.jsx";
-import Pagination from "../components/Pagination.jsx";
+import EmptyState from "../components/EmptyState.tsx";
+import ErrorMessage from "../components/ErrorMessage.tsx";
+import ItemTable from "../components/ItemTable.tsx";
+import Loading from "../components/Loading.tsx";
+import Pagination from "../components/Pagination.tsx";
 import useApi from "../hooks/useApi.ts";
 
 const FILTER_KEYS = ["search", "category", "is_active", "min_price", "max_price", "ordering"];

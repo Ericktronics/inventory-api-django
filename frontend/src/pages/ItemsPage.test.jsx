@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { CLERK_USER, makeItem, page, renderApp, STAFF_USER } from "../test/inventoryStub.jsx";
+import { CLERK_USER, makeItem, page, renderApp, STAFF_USER } from "../test/inventoryStub.tsx";
 
 const ITEMS_PATH = "/api/v1/items/";
 

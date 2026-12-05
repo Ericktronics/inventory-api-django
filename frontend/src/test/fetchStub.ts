@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 
-export function jsonResponse(body, status = 200) {
+export function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: { "Content-Type": "application/json" },
@@ -8,8 +8,8 @@ export function jsonResponse(body, status = 200) {
 }
 
 // Replaces fetch with `handler(path, init)`, which returns a Response. Returns the mock.
-export function stubFetch(handler) {
-  const fetchMock = vi.fn(async (path, init) => handler(path, init));
+export function stubFetch(handler: (path: string, init?: RequestInit) => Response | Promise<Response>) {
+  const fetchMock = vi.fn(async (path: string, init?: RequestInit) => handler(path, init));
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
 }

@@ -3,11 +3,19 @@ import { MemoryRouter } from "react-router-dom";
 import { vi } from "vitest";
 import { setToken } from "../auth/tokenStorage.ts";
 import App from "../App.jsx";
+import type { CurrentUser } from "../auth/AuthContext.tsx";
+import type { Item } from "../api/inventory.ts";
 
-export const STAFF_USER = { username: "ada", is_staff: true, can_record_movement: true };
-export const CLERK_USER = { username: "grace", is_staff: false, can_record_movement: false };
+interface RouteRequest {
+  params: URLSearchParams;
+  body: unknown;
+}
+type Routes = Record<string, (request: RouteRequest) => unknown>;
 
-export function jsonResponse(body, status = 200) {
+export const STAFF_USER: CurrentUser = { username: "ada", is_staff: true, can_record_movement: true };
+export const CLERK_USER: CurrentUser = { username: "grace", is_staff: false, can_record_movement: false };
+
+export function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: { "Content-Type": "application/json" },
@@ -15,11 +23,11 @@ export function jsonResponse(body, status = 200) {
 }
 
 // A DRF page of results, shaped like {count, next, previous, results}.
-export function page(results) {
+export function page<T>(results: T[]) {
   return { count: results.length, next: null, previous: null, results };
 }
 
-export function makeItem(overrides = {}) {
+export function makeItem(overrides: Partial<Item> = {}): Item {
   return {
     id: 1,
     sku: "AB-1",
@@ -42,13 +50,13 @@ export function makeItem(overrides = {}) {
  * Replace fetch with a router keyed by "METHOD /path". A handler receives
  * {params, body} and returns a JSON body or a Response. Unknown calls fail the test.
  */
-export function stubApi(routes) {
-  const fetchMock = vi.fn(async (path, init = {}) => {
+export function stubApi(routes: Routes) {
+  const fetchMock = vi.fn(async (path: string, init: RequestInit = {}) => {
     const url = new URL(path, "http://localhost");
     const key = `${init.method ?? "GET"} ${url.pathname}`;
     const handler = routes[key];
     if (!handler) throw new Error(`unexpected request: ${key}`);
-    const body = init.body ? JSON.parse(init.body) : undefined;
+    const body = typeof init.body === "string" ? JSON.parse(init.body) : undefined;
     const result = await handler({ params: url.searchParams, body });
     return result instanceof Response ? result : jsonResponse(result);
   });
@@ -57,7 +65,7 @@ export function stubApi(routes) {
 }
 
 // Renders the whole app, signed in, at `path`. Routes are merged with the auth endpoint.
-export function renderApp(path, routes = {}, user = STAFF_USER) {
+export function renderApp(path: string, routes: Routes = {}, user: CurrentUser = STAFF_USER) {
   setToken("test-token");
   const fetchMock = stubApi({
     "GET /api/v1/auth/me/": () => user,

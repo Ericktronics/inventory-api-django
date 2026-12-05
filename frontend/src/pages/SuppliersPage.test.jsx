@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { jsonResponse, stubFetch } from "../test/fetchStub.js";
+import { jsonResponse, stubFetch } from "../test/fetchStub.ts";
 import SuppliersPage from "./SuppliersPage.jsx";
 
 const auth = vi.hoisted(() => ({ user: null }));

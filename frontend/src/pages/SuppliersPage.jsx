@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useAuth } from "../auth/AuthContext.tsx";
 import { createResource, listResource, updateResource } from "../api/resources.ts";
-import ErrorMessage from "../components/ErrorMessage.jsx";
-import Loading from "../components/Loading.jsx";
-import Pagination from "../components/Pagination.jsx";
-import ResourceForm from "../components/ResourceForm.jsx";
+import ErrorMessage from "../components/ErrorMessage.tsx";
+import Loading from "../components/Loading.tsx";
+import Pagination from "../components/Pagination.tsx";
+import ResourceForm from "../components/ResourceForm.tsx";
 import useApi from "../hooks/useApi.ts";
 
 const PATH = "/api/v1/suppliers/";

@@ -8,7 +8,7 @@ import {
   page,
   renderApp,
   STAFF_USER,
-} from "../test/inventoryStub.jsx";
+} from "../test/inventoryStub.tsx";
 
 const ITEM_PATH = "/api/v1/items/1/";
 const MOVEMENTS_PATH = "/api/v1/movements/";

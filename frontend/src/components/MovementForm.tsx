@@ -1,8 +1,15 @@
-import { useState } from "react";
-import { ApiError } from "../api/client.ts";
-import { listActiveSuppliers, recordMovement } from "../api/inventory.ts";
+import { useState, type FormEvent } from "react";
+import { ApiError, type FieldErrors } from "../api/client.ts";
+import { listActiveSuppliers, recordMovement, type RequestBody } from "../api/inventory.ts";
 import useApi from "../hooks/useApi.ts";
-import ErrorMessage from "./ErrorMessage.jsx";
+import ErrorMessage, { type DisplayableError } from "./ErrorMessage.tsx";
+
+interface MovementFormValues {
+  kind: string;
+  quantity: string;
+  note: string;
+  supplier: string;
+}
 
 const KINDS = [
   { value: "receive", label: "Receive" },
@@ -10,7 +17,7 @@ const KINDS = [
   { value: "adjust", label: "Adjustment" },
 ];
 
-const FIELD_LABELS = {
+const FIELD_LABELS: Record<string, string> = {
   kind: "Kind",
   quantity: "Quantity",
   note: "Note",
@@ -18,32 +25,37 @@ const FIELD_LABELS = {
   non_field_errors: "Movement",
 };
 
-const EMPTY_FORM = { kind: "receive", quantity: "", note: "", supplier: "" };
+const EMPTY_FORM: MovementFormValues = { kind: "receive", quantity: "", note: "", supplier: "" };
 const NETWORK_ERROR = new Error("Could not reach the server. Try again.");
 
 // Only staff with the movement permission see this form; the backend enforces it too.
-export default function MovementForm({ itemId, onRecorded }) {
+interface MovementFormProps {
+  itemId: string | number;
+  onRecorded: () => void;
+}
+
+export default function MovementForm({ itemId, onRecorded }: MovementFormProps) {
   const suppliers = useApi(listActiveSuppliers, []);
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [error, setError] = useState(null);
+  const [form, setForm] = useState<MovementFormValues>(EMPTY_FORM);
+  const [error, setError] = useState<(DisplayableError & { fieldErrors?: FieldErrors | null }) | null>(null);
   const [saved, setSaved] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const isReceive = form.kind === "receive";
   const isAdjust = form.kind === "adjust";
 
-  function update(field, value) {
+  function update<K extends keyof MovementFormValues>(field: K, value: MovementFormValues[K]) {
     setSaved(false);
     setForm((previous) => ({ ...previous, [field]: value }));
   }
 
-  async function handleSubmit(event) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
     setSaved(false);
     setSubmitting(true);
     // Supplier only applies to receive; other kinds never send it.
-    const body = { kind: form.kind, quantity: Number(form.quantity), note: form.note };
+    const body: RequestBody = { kind: form.kind, quantity: Number(form.quantity), note: form.note };
     if (isReceive && form.supplier) body.supplier = Number(form.supplier);
     try {
       await recordMovement(itemId, body);

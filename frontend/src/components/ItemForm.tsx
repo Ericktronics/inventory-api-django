@@ -1,10 +1,21 @@
-import { useState } from "react";
-import { ApiError } from "../api/client.ts";
-import ErrorMessage from "./ErrorMessage.jsx";
+import { useState, type FormEvent } from "react";
+import { ApiError, type FieldErrors } from "../api/client.ts";
+import type { Category, Item } from "../api/inventory.ts";
+import ErrorMessage, { type DisplayableError } from "./ErrorMessage.tsx";
 
 const FIELDS = ["sku", "name", "description", "category", "price", "reorder_level", "is_active"];
 
-const BLANK = {
+export interface ItemFormValues {
+  sku: string;
+  name: string;
+  description: string;
+  category: string;
+  price: string;
+  reorder_level: string;
+  is_active: boolean;
+}
+
+const BLANK: ItemFormValues = {
   sku: "",
   name: "",
   description: "",
@@ -15,20 +26,20 @@ const BLANK = {
 };
 
 // Turns an item from the API into form values. `stock` is never edited here.
-export function toFormValues(item) {
+export function toFormValues(item: Item): ItemFormValues {
   return {
     sku: item.sku,
     name: item.name,
-    description: item.description,
+    description: item.description ?? "",
     category: String(item.category),
     price: item.price,
     reorder_level: String(item.reorder_level),
-    is_active: item.is_active,
+    is_active: item.is_active ?? true,
   };
 }
 
 // Builds the request body. Only editable fields are sent, so `stock` never leaves the form.
-function toPayload(values) {
+function toPayload(values: ItemFormValues) {
   return {
     sku: values.sku,
     name: values.name,
@@ -42,8 +53,8 @@ function toPayload(values) {
 
 // Checks the rules the browser cannot enforce here (the form is noValidate).
 // The API repeats them; this only saves a round trip. An empty price is left to the API.
-function clientErrors(values) {
-  const errors = {};
+function clientErrors(values: ItemFormValues): FieldErrors {
+  const errors: FieldErrors = {};
   const price = values.price.trim();
   if (price !== "" && !(Number(price) >= 0)) {
     errors.price = ["Price must be 0 or more."];
@@ -51,11 +62,11 @@ function clientErrors(values) {
   return errors;
 }
 
-function messageOf(messages) {
+function messageOf(messages: unknown): string {
   return [messages].flat().join(" ");
 }
 
-function FieldError({ id, messages }) {
+function FieldError({ id, messages }: { id: string; messages: unknown }) {
   if (!messages) return null;
   return (
     <p id={id} className="field-error">
@@ -68,17 +79,24 @@ function FieldError({ id, messages }) {
  * Shared create and edit form for items.
  * `onSave(payload)` returns a promise; DRF field errors are shown next to their fields.
  */
-export default function ItemForm({ initial = BLANK, categories, submitLabel, onSave }) {
-  const [values, setValues] = useState(initial);
-  const [errors, setErrors] = useState({});
-  const [formError, setFormError] = useState(null);
+interface ItemFormProps {
+  initial?: ItemFormValues;
+  categories: Category[];
+  submitLabel: string;
+  onSave: (payload: ReturnType<typeof toPayload>) => Promise<unknown>;
+}
+
+export default function ItemForm({ initial = BLANK, categories, submitLabel, onSave }: ItemFormProps) {
+  const [values, setValues] = useState<ItemFormValues>(initial);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [formError, setFormError] = useState<DisplayableError | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  function update(field, value) {
+  function update<K extends keyof ItemFormValues>(field: K, value: ItemFormValues[K]) {
     setValues((previous) => ({ ...previous, [field]: value }));
   }
 
-  async function handleSubmit(event) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrors({});
     setFormError(null);
@@ -108,7 +126,7 @@ export default function ItemForm({ initial = BLANK, categories, submitLabel, onS
     }
   }
 
-  const fieldError = (field) => ({
+  const fieldError = (field: string) => ({
     "aria-invalid": errors[field] ? true : undefined,
     "aria-describedby": errors[field] ? `${field}-error` : undefined,
   });

@@ -1,7 +1,8 @@
+import type { Item } from "../api/inventory.ts";
 import { Link } from "react-router-dom";
 
 // Shared by the item list and the low-stock page. Rows link to the item detail.
-export default function ItemTable({ items }) {
+export default function ItemTable({ items }: { items: Item[] }) {
   return (
     <table>
       <thead>

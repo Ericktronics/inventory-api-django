@@ -1,7 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./auth/AuthContext.tsx";
 import ProtectedRoute from "./auth/ProtectedRoute.tsx";
-import Layout from "./components/Layout.jsx";
+import Layout from "./components/Layout.tsx";
 import CategoriesPage from "./pages/CategoriesPage.jsx";
 import ItemDetailPage from "./pages/ItemDetailPage.jsx";
 import ItemEditPage from "./pages/ItemEditPage.jsx";

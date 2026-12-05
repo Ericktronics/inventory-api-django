@@ -1,7 +1,19 @@
 export const PAGE_SIZE = 20;
 
 // Page controls for DRF page-number pagination. `count` is the total number of rows.
-export default function Pagination({ page, count, onPageChange, pageSize = PAGE_SIZE }) {
+interface PaginationProps {
+  page: number;
+  count: number;
+  onPageChange: (page: number) => void;
+  pageSize?: number;
+}
+
+export default function Pagination({
+  page,
+  count,
+  onPageChange,
+  pageSize = PAGE_SIZE,
+}: PaginationProps) {
   const pageCount = Math.max(1, Math.ceil(count / pageSize));
   return (
     <nav aria-label="Pagination" className="pagination">

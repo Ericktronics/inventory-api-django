@@ -1,9 +1,9 @@
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { getItem, listCategories, updateItem } from "../api/inventory.ts";
-import ErrorMessage from "../components/ErrorMessage.jsx";
-import ItemForm, { toFormValues } from "../components/ItemForm.jsx";
-import Loading from "../components/Loading.jsx";
-import StaffOnly from "../components/StaffOnly.jsx";
+import ErrorMessage from "../components/ErrorMessage.tsx";
+import ItemForm, { toFormValues } from "../components/ItemForm.tsx";
+import Loading from "../components/Loading.tsx";
+import StaffOnly from "../components/StaffOnly.tsx";
 import useApi from "../hooks/useApi.ts";
 
 function EditItemForm({ id }) {

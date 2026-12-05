@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { makeItem, page, renderApp } from "../test/inventoryStub.jsx";
+import { makeItem, page, renderApp } from "../test/inventoryStub.tsx";
 
 const LOW_STOCK_PATH = "/api/v1/items/low-stock/";
 

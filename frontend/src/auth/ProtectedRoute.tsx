@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
-import Loading from "../components/Loading.jsx";
+import Loading from "../components/Loading.tsx";
 import { useAuth } from "./AuthContext.tsx";
 
 // The backend enforces permissions; this only decides what the UI shows.
