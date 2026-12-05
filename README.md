@@ -60,12 +60,12 @@ uv run python manage.py makemigrations --check --dry-run
 uv run python manage.py spectacular --validate --fail-on-warn --file /dev/null
 ```
 
-Frontend, end-to-end and Bruno:
+Frontend, end-to-end and Bruno, from the repository root (each line runs in a subshell, so the lines can be pasted together):
 
 ```bash
-cd frontend && npm run lint && npm test && npm run build
-cd bruno && npm run check && npm test
-cd e2e && npx playwright install chromium && npm test   # browser download is needed once
+(cd frontend && npm run lint && npm test && npm run build)
+(cd bruno && npm run check && npm test)
+(cd e2e && npx playwright install chromium && npm test)   # browser download is needed once
 ```
 
 `.github/workflows/ci.yml` runs all of these on pull requests. Details, single-test commands

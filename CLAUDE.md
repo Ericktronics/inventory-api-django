@@ -37,15 +37,15 @@ uv run python manage.py test catalog.tests.test_services.RecordMovementTests.tes
 
 Tests need `DJANGO_SECRET_KEY` and `DJANGO_DEBUG=true` (both come from `.env`). With debug off, `SECURE_SSL_REDIRECT` is on and most API tests fail.
 
-Other suites (Node 24; run `npm ci` first, never `npm install`). Details in `docs/testing.md`:
+Other suites (Node 24; run `npm ci` first, never `npm install`). Details in `docs/testing.md`. Run these from the repository root; each line is wrapped in parentheses so it runs in a subshell and the lines can be pasted together:
 
 ```bash
-cd frontend && npm run lint && npm test && npm run build   # React app: ESLint, Vitest, Vite build
-cd frontend && npm run dev                                 # manual only: dev server, proxies /api to :8000
-cd e2e && npm run screenshots                              # manual: PNGs of every route at 1280px and 375px in e2e/screenshots/
-cd e2e && npm test                                         # Playwright; starts its own backend (:8765) and frontend (:5273) on a temp DB
-cd bruno && npm run check && npm test                      # collection matches the OpenAPI schema; generator tests
-cd bruno && npm run generate                               # regenerate collection/ after an API change (never hand-edit)
+(cd frontend && npm run lint && npm test && npm run build)   # React app: ESLint, Vitest, Vite build
+(cd frontend && npm run dev)                                 # manual only: dev server, proxies /api to :8000
+(cd e2e && npm run screenshots)                              # manual: PNGs of every route at 1280px and 375px in e2e/screenshots/
+(cd e2e && npm test)                                         # Playwright; starts its own backend (:8765) and frontend (:5273) on a temp DB
+(cd bruno && npm run check && npm test)                      # collection matches the OpenAPI schema; generator tests
+(cd bruno && npm run generate)                               # regenerate collection/ after an API change (never hand-edit)
 ```
 
 The e2e suite needs Chromium once: `cd e2e && npx playwright install chromium`.

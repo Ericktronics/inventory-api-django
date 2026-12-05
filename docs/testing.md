@@ -110,7 +110,7 @@ npm run generate  # rewrites collection/ — only after an API change, then comm
 
 ## Before you open a pull request
 
-Run every suite that your change touches. For a change that touches the API, run all four.
+Run every suite that your change touches. For a change that touches the API, run all four. Run these from the repository root; each line runs in a subshell, so the block can be pasted whole.
 
 ```bash
 (cd backend && uv run python manage.py test)
