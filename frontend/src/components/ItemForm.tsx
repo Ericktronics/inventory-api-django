@@ -86,7 +86,12 @@ interface ItemFormProps {
   onSave: (payload: ReturnType<typeof toPayload>) => Promise<unknown>;
 }
 
-export default function ItemForm({ initial = BLANK, categories, submitLabel, onSave }: ItemFormProps) {
+export default function ItemForm({
+  initial = BLANK,
+  categories,
+  submitLabel,
+  onSave,
+}: ItemFormProps) {
   const [values, setValues] = useState<ItemFormValues>(initial);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<DisplayableError | null>(null);
@@ -136,103 +141,103 @@ export default function ItemForm({ initial = BLANK, categories, submitLabel, onS
       <ErrorMessage error={formError} />
 
       <div className="field">
-      <label htmlFor="item-sku">SKU</label>
-      <input
-        id="item-sku"
-        type="text"
-        maxLength={40}
-        required
-        value={values.sku}
-        onChange={(e) => update("sku", e.target.value)}
-        {...fieldError("sku")}
-      />
-      <FieldError id="sku-error" messages={errors.sku} />
-      </div>
-
-      <div className="field">
-      <label htmlFor="item-name">Name</label>
-      <input
-        id="item-name"
-        type="text"
-        required
-        value={values.name}
-        onChange={(e) => update("name", e.target.value)}
-        {...fieldError("name")}
-      />
-      <FieldError id="name-error" messages={errors.name} />
-      </div>
-
-      <div className="field">
-      <label htmlFor="item-description">Description</label>
-      <textarea
-        id="item-description"
-        value={values.description}
-        onChange={(e) => update("description", e.target.value)}
-        {...fieldError("description")}
-      />
-      <FieldError id="description-error" messages={errors.description} />
-      </div>
-
-      <div className="field">
-      <label htmlFor="item-category">Category</label>
-      <select
-        id="item-category"
-        required
-        value={values.category}
-        onChange={(e) => update("category", e.target.value)}
-        {...fieldError("category")}
-      >
-        <option value="">Choose a category</option>
-        {categories.map((category) => (
-          <option key={category.id} value={category.id}>
-            {category.name}
-          </option>
-        ))}
-      </select>
-      <FieldError id="category-error" messages={errors.category} />
-      </div>
-
-      <div className="field">
-      <label htmlFor="item-price">Price</label>
-      <input
-        id="item-price"
-        type="number"
-        min={0}
-        step="0.01"
-        required
-        value={values.price}
-        onChange={(e) => update("price", e.target.value)}
-        {...fieldError("price")}
-      />
-      <FieldError id="price-error" messages={errors.price} />
-      </div>
-
-      <div className="field">
-      <label htmlFor="item-reorder-level">Reorder level</label>
-      <input
-        id="item-reorder-level"
-        type="number"
-        step="1"
-        min={0}
-        required
-        value={values.reorder_level}
-        onChange={(e) => update("reorder_level", e.target.value)}
-        {...fieldError("reorder_level")}
-      />
-      <FieldError id="reorder_level-error" messages={errors.reorder_level} />
-      </div>
-
-      <div className="field">
-      <label>
+        <label htmlFor="item-sku">SKU</label>
         <input
-          type="checkbox"
-          checked={values.is_active}
-          onChange={(e) => update("is_active", e.target.checked)}
-          {...fieldError("is_active")}
-        />{" "}
-        Active
-      </label>
-      <FieldError id="is_active-error" messages={errors.is_active} />
+          id="item-sku"
+          type="text"
+          maxLength={40}
+          required
+          value={values.sku}
+          onChange={(e) => update("sku", e.target.value)}
+          {...fieldError("sku")}
+        />
+        <FieldError id="sku-error" messages={errors.sku} />
+      </div>
+
+      <div className="field">
+        <label htmlFor="item-name">Name</label>
+        <input
+          id="item-name"
+          type="text"
+          required
+          value={values.name}
+          onChange={(e) => update("name", e.target.value)}
+          {...fieldError("name")}
+        />
+        <FieldError id="name-error" messages={errors.name} />
+      </div>
+
+      <div className="field">
+        <label htmlFor="item-description">Description</label>
+        <textarea
+          id="item-description"
+          value={values.description}
+          onChange={(e) => update("description", e.target.value)}
+          {...fieldError("description")}
+        />
+        <FieldError id="description-error" messages={errors.description} />
+      </div>
+
+      <div className="field">
+        <label htmlFor="item-category">Category</label>
+        <select
+          id="item-category"
+          required
+          value={values.category}
+          onChange={(e) => update("category", e.target.value)}
+          {...fieldError("category")}
+        >
+          <option value="">Choose a category</option>
+          {categories.map((category) => (
+            <option key={category.id} value={category.id}>
+              {category.name}
+            </option>
+          ))}
+        </select>
+        <FieldError id="category-error" messages={errors.category} />
+      </div>
+
+      <div className="field">
+        <label htmlFor="item-price">Price</label>
+        <input
+          id="item-price"
+          type="number"
+          min={0}
+          step="0.01"
+          required
+          value={values.price}
+          onChange={(e) => update("price", e.target.value)}
+          {...fieldError("price")}
+        />
+        <FieldError id="price-error" messages={errors.price} />
+      </div>
+
+      <div className="field">
+        <label htmlFor="item-reorder-level">Reorder level</label>
+        <input
+          id="item-reorder-level"
+          type="number"
+          step="1"
+          min={0}
+          required
+          value={values.reorder_level}
+          onChange={(e) => update("reorder_level", e.target.value)}
+          {...fieldError("reorder_level")}
+        />
+        <FieldError id="reorder_level-error" messages={errors.reorder_level} />
+      </div>
+
+      <div className="field">
+        <label>
+          <input
+            type="checkbox"
+            checked={values.is_active}
+            onChange={(e) => update("is_active", e.target.checked)}
+            {...fieldError("is_active")}
+          />{" "}
+          Active
+        </label>
+        <FieldError id="is_active-error" messages={errors.is_active} />
       </div>
 
       <button type="submit" disabled={submitting}>

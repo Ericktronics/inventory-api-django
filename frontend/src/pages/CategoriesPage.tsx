@@ -6,7 +6,10 @@ import EmptyState from "../components/EmptyState.tsx";
 import ErrorMessage, { toDisplayable, type DisplayableError } from "../components/ErrorMessage.tsx";
 import Loading from "../components/Loading.tsx";
 import Pagination from "../components/Pagination.tsx";
-import ResourceForm, { type ResourceField, type ResourceValues } from "../components/ResourceForm.tsx";
+import ResourceForm, {
+  type ResourceField,
+  type ResourceValues,
+} from "../components/ResourceForm.tsx";
 import useApi from "../hooks/useApi.ts";
 import type { ChangeEvent } from "react";
 
@@ -105,11 +108,7 @@ export default function CategoriesPage() {
       <div className="toolbar">
         <label>
           Search
-          <input
-            type="search"
-            value={search}
-            onChange={changeFilter(setSearch)}
-          />
+          <input type="search" value={search} onChange={changeFilter(setSearch)} />
         </label>
         <label>
           Sort by
@@ -147,35 +146,37 @@ export default function CategoriesPage() {
       {!loading && !error && (
         <>
           <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Name</th>
-                <th scope="col">Description</th>
-                <th scope="col" className="num">Items</th>
-                {isStaff && <th scope="col">Actions</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((category) => (
-                <tr key={category.id}>
-                  <td>{category.name}</td>
-                  <td>{category.description}</td>
-                  <td className="num">{category.item_count}</td>
-                  {isStaff && (
-                    <td>
-                      <button type="button" onClick={() => openPanel(category)}>
-                        Edit
-                      </button>{" "}
-                      <button type="button" className="danger" onClick={() => remove(category)}>
-                        Delete
-                      </button>
-                    </td>
-                  )}
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Description</th>
+                  <th scope="col" className="num">
+                    Items
+                  </th>
+                  {isStaff && <th scope="col">Actions</th>}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {rows.map((category) => (
+                  <tr key={category.id}>
+                    <td>{category.name}</td>
+                    <td>{category.description}</td>
+                    <td className="num">{category.item_count}</td>
+                    {isStaff && (
+                      <td>
+                        <button type="button" onClick={() => openPanel(category)}>
+                          Edit
+                        </button>{" "}
+                        <button type="button" className="danger" onClick={() => remove(category)}>
+                          Delete
+                        </button>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
           {rows.length === 0 && <EmptyState title="No categories found." />}
           <Pagination page={page} count={data?.count ?? 0} onPageChange={setPage} />

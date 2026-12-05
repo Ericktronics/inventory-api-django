@@ -44,7 +44,9 @@ test.describe("stock clerk", () => {
     await page.getByLabel("Note").fill("E2E over-issue");
     await page.getByRole("button", { name: "Record movement" }).click();
 
-    await expect(page.getByRole("alert")).toContainText("EL-MS-01 has 4 unit(s); cannot remove 10.");
+    await expect(page.getByRole("alert")).toContainText(
+      "EL-MS-01 has 4 unit(s); cannot remove 10.",
+    );
     await expect(stockOf(page)).toHaveText("4");
   });
 });

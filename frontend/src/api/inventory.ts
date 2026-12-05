@@ -43,10 +43,7 @@ interface Page<T> {
 
 // The API caps page_size at 100, so a single request would silently drop the rest.
 // Walk every page and return the same {results} shape as one page.
-async function listEveryPage<T>(
-  path: string,
-  params: QueryParams = {},
-): Promise<{ results: T[] }> {
+async function listEveryPage<T>(path: string, params: QueryParams = {}): Promise<{ results: T[] }> {
   const results: T[] = [];
   for (let page = 1; ; page += 1) {
     const data = await apiFetch<Page<T>>(withQuery(path, { ...params, page_size: 100, page }));

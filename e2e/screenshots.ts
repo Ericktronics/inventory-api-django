@@ -36,14 +36,20 @@ test("screenshots of every route", async ({ page, request, browser }) => {
     for (const [name, path] of routes) {
       await page.goto(path);
       await page.waitForLoadState("networkidle");
-      await page.screenshot({ path: join(OUT_DIR, `${name}-${viewport.name}.png`), fullPage: true });
+      await page.screenshot({
+        path: join(OUT_DIR, `${name}-${viewport.name}.png`),
+        fullPage: true,
+      });
     }
     // Login page: a fresh context has no token.
     const context = await browser.newContext({ viewport });
     const anonymous = await context.newPage();
     await anonymous.goto("/login");
     await anonymous.waitForLoadState("networkidle");
-    await anonymous.screenshot({ path: join(OUT_DIR, `login-${viewport.name}.png`), fullPage: true });
+    await anonymous.screenshot({
+      path: join(OUT_DIR, `login-${viewport.name}.png`),
+      fullPage: true,
+    });
     await context.close();
   }
 });

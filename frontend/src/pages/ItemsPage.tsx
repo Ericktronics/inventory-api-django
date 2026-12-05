@@ -9,7 +9,14 @@ import Loading from "../components/Loading.tsx";
 import Pagination from "../components/Pagination.tsx";
 import useApi from "../hooks/useApi.ts";
 
-const FILTER_KEYS = ["search", "category", "is_active", "min_price", "max_price", "ordering"] as const;
+const FILTER_KEYS = [
+  "search",
+  "category",
+  "is_active",
+  "min_price",
+  "max_price",
+  "ordering",
+] as const;
 
 const ORDERINGS = [
   { value: "name", label: "Name A–Z" },

@@ -11,8 +11,12 @@ export default function ItemTable({ items }: { items: Item[] }) {
             <th scope="col">SKU</th>
             <th scope="col">Name</th>
             <th scope="col">Category</th>
-            <th scope="col" className="num">Price</th>
-            <th scope="col" className="num">Stock</th>
+            <th scope="col" className="num">
+              Price
+            </th>
+            <th scope="col" className="num">
+              Stock
+            </th>
             <th scope="col">Status</th>
           </tr>
         </thead>
@@ -20,7 +24,9 @@ export default function ItemTable({ items }: { items: Item[] }) {
           {items.map((item) => (
             <tr key={item.id}>
               <td>
-                <Link to={`/items/${item.id}`} className="sku">{item.sku}</Link>
+                <Link to={`/items/${item.id}`} className="sku">
+                  {item.sku}
+                </Link>
               </td>
               <td>{item.name}</td>
               <td>{item.category_name}</td>

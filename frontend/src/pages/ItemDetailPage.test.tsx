@@ -130,8 +130,7 @@ describe("ItemDetailPage", () => {
       {
         [`GET ${ITEM_PATH}`]: () => makeItem({ stock }),
         [`GET ${MOVEMENTS_PATH}`]: () => page(ledgerEntries),
-        "GET /api/v1/suppliers/": () =>
-          page([{ id: 3, name: "Acme", is_active: true }]),
+        "GET /api/v1/suppliers/": () => page([{ id: 3, name: "Acme", is_active: true }]),
         [`POST ${RECORD_PATH}`]: ({ body }) => {
           stock = 8;
           ledgerEntries = [

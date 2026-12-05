@@ -18,6 +18,9 @@ export function tokenFor(username: string): string {
 // Puts a token into sessionStorage before the app loads, as a signed-in browser would have.
 export async function signInAs(page: Page, username: string): Promise<string> {
   const token = tokenFor(username);
-  await page.addInitScript((value: string) => sessionStorage.setItem("inventory.token", value), token);
+  await page.addInitScript(
+    (value: string) => sessionStorage.setItem("inventory.token", value),
+    token,
+  );
   return token;
 }

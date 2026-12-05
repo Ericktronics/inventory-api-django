@@ -23,11 +23,7 @@ export default function Pagination({
       <span>
         Page {page} of {pageCount}
       </span>
-      <button
-        type="button"
-        onClick={() => onPageChange(page + 1)}
-        disabled={page >= pageCount}
-      >
+      <button type="button" onClick={() => onPageChange(page + 1)} disabled={page >= pageCount}>
         Next
       </button>
     </nav>
