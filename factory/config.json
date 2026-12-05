@@ -2,6 +2,7 @@
   "model": "claude-haiku-5-5",
   "agents": 2,
   "maxAgents": 4,
+  "maxAutoAgents": 3,
   "agentNames": ["ada", "linus", "grace", "alan"],
   "budgetUsd": 5,
   "sessionBudgetUsd": 4,

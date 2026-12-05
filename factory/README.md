@@ -41,7 +41,8 @@ deliver: pr
 What you want built, in plain words.
 ```
 
-All header lines are optional. `model` overrides the model in `config.json` for one run. `agents` is 1-4. `budget` is the US dollar ceiling for the
+All header lines are optional. `model` overrides the model in `config.json` for one run. `agents` is 1-4, or `auto`: as many as the plan can build at once, between 2
+and `maxAutoAgents` in `config.json`. `budget` is the US dollar ceiling for the
 whole run. If everything passes, `deliver: branch` creates the local branch and `deliver: pr` also
 pushes it and opens a pull request. Pull requests need the GitHub CLI (`gh auth login`) on the
 host, and are filled from `.github/pull_request_template.md`. Containers never get GitHub access.

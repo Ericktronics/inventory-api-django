@@ -128,6 +128,14 @@ test('gates run at the repository root from any subdirectory', () => {
   }
 });
 
+test('agents: auto sizes the run from the width of the plan', () => {
+  const plan = (list) => `agents: auto\n\nx\n--- plan ---\n${JSON.stringify(list.map(
+    ([id, ...after]) => ({ id, title: id, description: id, after })))}`;
+  assert.equal(parseRequest(plan([['a']])).agents, 2);
+  assert.equal(parseRequest(plan([['a'], ['b'], ['c', 'a', 'b']])).agents, 2);
+  assert.equal(parseRequest(plan([['a'], ['b'], ['c'], ['d'], ['e']])).agents, 3);
+});
+
 test('a request may choose its model', () => {
   assert.equal(parseRequest('model: claude-sonnet-5-5\n\nx').model, 'claude-sonnet-5-5');
   assert.throws(() => parseRequest('model: --help\n\nx'), /model/);
