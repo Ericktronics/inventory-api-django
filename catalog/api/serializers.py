@@ -112,3 +112,11 @@ class InventorySummarySerializer(serializers.Serializer):
     total_units = serializers.IntegerField()
     stock_value = serializers.DecimalField(max_digits=20, decimal_places=2)
     low_stock_count = serializers.IntegerField()
+
+
+class CurrentUserSerializer(serializers.Serializer):
+    """Output shape of GET auth/me/. Read-only: built from the request user, never input."""
+
+    username = serializers.CharField(read_only=True)
+    is_staff = serializers.BooleanField(read_only=True)
+    can_record_movement = serializers.BooleanField(read_only=True)

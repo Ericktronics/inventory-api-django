@@ -69,7 +69,7 @@ TEMPLATES = [
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+        "NAME": env_str("SQLITE_PATH", str(BASE_DIR / "db.sqlite3")),
         "OPTIONS": {
             # SQLite ignores SELECT ... FOR UPDATE. IMMEDIATE makes a transaction
             # take the write lock when it starts, so two stock changes cannot both

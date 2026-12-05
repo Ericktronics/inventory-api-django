@@ -6,16 +6,19 @@ from django.db.models import Count, DecimalField, F, Sum, Value
 from django.db.models.functions import Coalesce
 from drf_spectacular.utils import extend_schema
 from rest_framework import status, viewsets
+from rest_framework.authtoken.models import Token
 from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
+from rest_framework.views import APIView
 
 from catalog import services
 from catalog.api.filters import ItemFilter, StockMovementFilter
 from catalog.api.permissions import CanRecordMovement
 from catalog.api.serializers import (
     CategorySerializer,
+    CurrentUserSerializer,
     InventorySummarySerializer,
     ItemSerializer,
     RecordMovementSerializer,
@@ -30,6 +33,29 @@ class LoginView(ObtainAuthToken):
 
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "login"
+
+
+class CurrentUserView(APIView):
+    """Who the caller is, and which actions the UI may offer them."""
+
+    @extend_schema(responses=CurrentUserSerializer)
+    def get(self, request):
+        user = request.user
+        payload = {
+            "username": user.get_username(),
+            "is_staff": user.is_staff,
+            "can_record_movement": user.has_perm("catalog.add_stockmovement"),
+        }
+        return Response(CurrentUserSerializer(payload).data)
+
+
+class LogoutView(APIView):
+    """Delete the caller's token. Other tokens and sessions are not touched."""
+
+    @extend_schema(request=None, responses={204: None})
+    def post(self, request):
+        Token.objects.filter(user=request.user).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class CategoryViewSet(viewsets.ModelViewSet):
