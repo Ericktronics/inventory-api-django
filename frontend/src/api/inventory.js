@@ -12,6 +12,9 @@ function withQuery(path, params = {}) {
 
 export const listItems = (params) => apiFetch(withQuery("/api/v1/items/", params));
 export const getItem = (id) => apiFetch(`/api/v1/items/${id}/`);
+export const createItem = (body) => apiFetch("/api/v1/items/", { method: "POST", body });
+export const updateItem = (id, body) =>
+  apiFetch(`/api/v1/items/${id}/`, { method: "PATCH", body });
 export const listLowStock = (params) => apiFetch(withQuery("/api/v1/items/low-stock/", params));
 export const listMovements = (params) => apiFetch(withQuery("/api/v1/movements/", params));
 export const recordMovement = (id, body) =>

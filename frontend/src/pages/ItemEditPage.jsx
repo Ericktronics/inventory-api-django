@@ -1,3 +1,44 @@
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { getItem, listCategories, updateItem } from "../api/inventory.js";
+import ErrorMessage from "../components/ErrorMessage.jsx";
+import ItemForm, { toFormValues } from "../components/ItemForm.jsx";
+import Loading from "../components/Loading.jsx";
+import StaffOnly from "../components/StaffOnly.jsx";
+import useApi from "../hooks/useApi.js";
+
+function EditItemForm({ id }) {
+  const navigate = useNavigate();
+  const item = useApi(() => getItem(id), [id]);
+  const categories = useApi(listCategories, []);
+
+  const error = item.error || categories.error;
+  if (error) return <ErrorMessage error={error} />;
+  if (!item.data || !categories.data) return <Loading label="Loading item…" />;
+
+  return (
+    <ItemForm
+      initial={toFormValues(item.data)}
+      categories={categories.data.results}
+      submitLabel="Save changes"
+      onSave={async (payload) => {
+        await updateItem(id, payload);
+        navigate(`/items/${id}`);
+      }}
+    />
+  );
+}
+
 export default function ItemEditPage() {
-  return <h1>Edit item</h1>;
+  const { id } = useParams();
+  return (
+    <div>
+      <p>
+        <Link to={`/items/${id}`}>Back to item</Link>
+      </p>
+      <h1>Edit item</h1>
+      <StaffOnly>
+        <EditItemForm id={id} />
+      </StaffOnly>
+    </div>
+  );
 }

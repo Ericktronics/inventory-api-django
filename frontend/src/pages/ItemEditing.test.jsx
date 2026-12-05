@@ -1,0 +1,156 @@
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import {
+  CLERK_USER,
+  jsonResponse,
+  makeItem,
+  page,
+  renderApp,
+} from "../test/inventoryStub.jsx";
+
+const ITEMS_PATH = "/api/v1/items/";
+const ITEM_PATH = "/api/v1/items/1/";
+const ITEM_7_PATH = "/api/v1/items/7/";
+
+function validationError(fields) {
+  return jsonResponse(fields, 400);
+}
+
+// Detail page routes, needed after a successful save navigates to the item.
+function detailRoutes(item) {
+  return {
+    [`GET ${ITEM_7_PATH}`]: () => item,
+    "GET /api/v1/movements/": () => page([]),
+    "GET /api/v1/suppliers/": () => page([]),
+  };
+}
+
+describe("ItemNewPage", () => {
+  it("creates an item and opens its detail page", async () => {
+    const user = userEvent.setup();
+    const fetchMock = renderApp("/items/new", {
+      [`POST ${ITEMS_PATH}`]: () => makeItem({ id: 7, sku: "NEW-1", name: "Gadget" }),
+      ...detailRoutes(makeItem({ id: 7, sku: "NEW-1", name: "Gadget" })),
+    });
+
+    await user.type(await screen.findByLabelText("SKU"), "new-1");
+    await user.type(screen.getByLabelText("Name"), "Gadget");
+    await user.selectOptions(screen.getByLabelText("Category"), "1");
+    await user.type(screen.getByLabelText("Price"), "4.50");
+    await user.click(screen.getByRole("button", { name: "Create item" }));
+
+    expect(await screen.findByRole("heading", { name: "Gadget" })).toBeInTheDocument();
+    const post = fetchMock.mock.calls.find(([, init]) => init?.method === "POST");
+    const body = JSON.parse(post[1].body);
+    expect(body).toEqual({
+      sku: "new-1",
+      name: "Gadget",
+      description: "",
+      category: 1,
+      price: "4.50",
+      reorder_level: "0",
+      is_active: true,
+    });
+    expect(body).not.toHaveProperty("stock");
+  });
+
+  it("shows DRF field errors next to their fields", async () => {
+    const user = userEvent.setup();
+    renderApp("/items/new", {
+      [`POST ${ITEMS_PATH}`]: () =>
+        validationError({
+          sku: ["item with this sku already exists."],
+          price: ["Ensure this value is greater than or equal to 0."],
+        }),
+    });
+
+    await user.type(await screen.findByLabelText("SKU"), "AB-1");
+    await user.type(screen.getByLabelText("Name"), "Widget");
+    await user.selectOptions(screen.getByLabelText("Category"), "1");
+    await user.type(screen.getByLabelText("Price"), "-1");
+    await user.click(screen.getByRole("button", { name: "Create item" }));
+
+    expect(await screen.findByText("item with this sku already exists.")).toHaveAttribute(
+      "id",
+      "sku-error",
+    );
+    expect(screen.getByLabelText("SKU")).toHaveAttribute("aria-invalid", "true");
+    expect(
+      screen.getByText("Ensure this value is greater than or equal to 0."),
+    ).toHaveAttribute("id", "price-error");
+    expect(screen.getByLabelText("Name")).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("shows a message for non-staff users and never requests categories or posts", async () => {
+    const fetchMock = renderApp("/items/new", {}, CLERK_USER);
+
+    expect(await screen.findByText("You are not allowed to manage items.")).toBeInTheDocument();
+    expect(screen.queryByLabelText("SKU")).not.toBeInTheDocument();
+    const urls = fetchMock.mock.calls.map(([url]) => url);
+    expect(urls.some((url) => url.startsWith("/api/v1/categories/"))).toBe(false);
+  });
+});
+
+describe("ItemEditPage", () => {
+  it("prefills the form, sends only editable fields and returns to the item", async () => {
+    const user = userEvent.setup();
+    let saved = makeItem({ name: "Widget", stock: 5 });
+    const fetchMock = renderApp("/items/1/edit", {
+      [`GET ${ITEM_PATH}`]: () => saved,
+      [`PATCH ${ITEM_PATH}`]: ({ body }) => {
+        saved = makeItem({ ...body, stock: 5 });
+        return saved;
+      },
+      "GET /api/v1/movements/": () => page([]),
+      "GET /api/v1/suppliers/": () => page([]),
+    });
+
+    const name = await screen.findByLabelText("Name");
+    expect(name).toHaveValue("Widget");
+    expect(screen.getByLabelText("Price")).toHaveValue("9.99");
+
+    await user.clear(name);
+    await user.type(name, "Better widget");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(([, init]) => init?.method === "PATCH"),
+      ).toBe(true),
+    );
+    const patch = fetchMock.mock.calls.find(([, init]) => init?.method === "PATCH");
+    const body = JSON.parse(patch[1].body);
+    expect(body.name).toBe("Better widget");
+    expect(body).not.toHaveProperty("stock");
+    expect(await screen.findByRole("heading", { name: "Better widget" })).toBeInTheDocument();
+  });
+
+  it("shows field errors from a failed save", async () => {
+    const user = userEvent.setup();
+    renderApp("/items/1/edit", {
+      [`GET ${ITEM_PATH}`]: () => makeItem(),
+      [`PATCH ${ITEM_PATH}`]: () =>
+        validationError({ reorder_level: ["A valid integer is required."] }),
+    });
+
+    await user.click(await screen.findByRole("button", { name: "Save changes" }));
+
+    expect(await screen.findByText("A valid integer is required.")).toHaveAttribute(
+      "id",
+      "reorder_level-error",
+    );
+    expect(screen.getByLabelText("Reorder level")).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("shows a message for non-staff users and never loads the item", async () => {
+    const fetchMock = renderApp("/items/1/edit", {}, CLERK_USER);
+
+    expect(await screen.findByText("You are not allowed to manage items.")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Name")).not.toBeInTheDocument();
+    const urls = fetchMock.mock.calls.map(([url]) => url);
+    expect(urls).not.toContain(ITEM_PATH);
+    expect(urls.some((url) => url.startsWith("/api/v1/categories/"))).toBe(false);
+  });
+});
+
