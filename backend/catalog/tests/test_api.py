@@ -140,6 +140,19 @@ class MovementTests(BaseAPITestCase):
         response = self.client.post(self.url, {"kind": "adjust", "quantity": 1})
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
+    def test_error_bodies_match_the_readme(self):
+        self.login(permissions=CLERK_PERMISSIONS)
+        conflict = self.client.post(self.url, {"kind": "issue", "quantity": 1})
+        self.assertEqual(
+            conflict.json(),
+            {"code": "insufficient_stock", "detail": "SKU-1 has 0 unit(s); cannot remove 1."},
+        )
+        invalid = self.client.post(self.url, {"kind": "adjust", "quantity": 1})
+        self.assertEqual(
+            invalid.json(),
+            {"code": "invalid_movement", "detail": "An adjustment needs a note explaining why."},
+        )
+
     def test_ledger_is_read_only_over_http(self):
         self.login(staff=True)
         response = self.client.post(reverse("stockmovement-list"), {})
