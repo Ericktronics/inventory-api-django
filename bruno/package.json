@@ -8,8 +8,12 @@
     "node": ">=24"
   },
   "scripts": {
-    "generate": "node generate.mjs generate",
-    "check": "node generate.mjs check",
-    "test": "node --test test/generate.test.mjs"
+    "generate": "node generate.ts generate",
+    "check": "tsc --noEmit && node generate.ts check",
+    "test": "node --test test/*.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "^5.9.3"
   }
 }

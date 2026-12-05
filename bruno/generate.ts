@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Generates the Bruno collection in ./collection from the Django OpenAPI schema.
-// Usage: node generate.mjs generate | check
+// Usage: node generate.ts generate | check
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -12,13 +12,51 @@ const repoRoot = resolve(here, '..');
 const backendDir = join(repoRoot, 'backend');
 const collectionDir = join(here, 'collection');
 
+/** The parts of a JSON Schema node that the generator reads. */
+export interface SchemaNode {
+  $ref?: string;
+  nullable?: boolean;
+  readOnly?: boolean;
+  enum?: unknown[];
+  type?: string;
+  properties?: Record<string, SchemaNode>;
+}
+
+export interface Parameter {
+  in: string;
+  name: string;
+}
+
+export interface Operation {
+  operationId: string;
+  parameters?: Parameter[];
+  requestBody?: { content?: Record<string, { schema: SchemaNode }> };
+}
+
+/** The parts of the OpenAPI document that the generator reads. */
+export interface OpenApiDocument {
+  paths: Record<string, Record<string, Operation>>;
+  components: { schemas: Record<string, SchemaNode> };
+}
+
+interface Entry {
+  path: string;
+  method: string;
+  operation: Operation;
+}
+
+export interface Difference {
+  name: string;
+  reason: 'missing' | 'unexpected' | 'changed';
+}
+
 const API_PREFIX = '/api/v1/';
 const HTTP_METHODS = ['delete', 'get', 'patch', 'post', 'put'];
 const TOKEN_OPERATION = 'v1_auth_token_create';
 const AUTH_HEADER = 'Authorization: Token {{token}}';
 
 /** Runs the Django schema export and returns the parsed OpenAPI document. */
-export function fetchSchema() {
+export function fetchSchema(): OpenApiDocument {
   const dir = mkdtempSync(join(tmpdir(), 'inventory-openapi-'));
   try {
     const file = join(dir, 'schema.json');
@@ -30,30 +68,32 @@ export function fetchSchema() {
       env,
       stdio: ['ignore', 'ignore', 'pipe'],
     });
-    return JSON.parse(readFileSync(file, 'utf8'));
+    return JSON.parse(readFileSync(file, 'utf8')) as OpenApiDocument;
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 }
 
 /** Builds every collection file as a Map of relative path to content. Output is deterministic. */
-export function buildCollection(schema) {
-  const files = new Map();
+export function buildCollection(schema: OpenApiDocument): Map<string, string> {
+  const files = new Map<string, string>();
   files.set('bruno.json', json({ version: '1', name: 'Inventory API', type: 'collection' }));
   files.set('environments/local.bru', ENVIRONMENT);
 
-  const folders = new Map();
+  const folders = new Map<string, Entry[]>();
   for (const path of Object.keys(schema.paths).sort()) {
-    for (const method of Object.keys(schema.paths[path]).sort()) {
+    const methods = schema.paths[path];
+    for (const method of Object.keys(methods).sort()) {
       if (!HTTP_METHODS.includes(method)) continue;
       const folder = resourceOf(path);
-      if (!folders.has(folder)) folders.set(folder, []);
-      folders.get(folder).push({ path, method, operation: schema.paths[path][method] });
+      const entries = folders.get(folder) ?? [];
+      folders.set(folder, entries);
+      entries.push({ path, method, operation: methods[method] });
     }
   }
 
-  for (const folder of [...folders.keys()].sort()) {
-    folders.get(folder).forEach((entry, index) => {
+  for (const [folder, entries] of [...folders.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+    entries.forEach((entry, index) => {
       const { operation } = entry;
       const file = `${folder}/${fileStem(operation.operationId, folder)}.bru`;
       files.set(file, renderRequest({ ...entry, seq: index + 1, schema }));
@@ -63,7 +103,7 @@ export function buildCollection(schema) {
 }
 
 /** Writes a Map of files below dir. */
-export function writeTree(dir, files) {
+export function writeTree(dir: string, files: Map<string, string>): void {
   for (const [name, content] of files) {
     const target = join(dir, name);
     mkdirSync(dirname(target), { recursive: true });
@@ -72,10 +112,10 @@ export function writeTree(dir, files) {
 }
 
 /** Reads every file below dir into a Map of relative path (with "/") to content. */
-export function readTree(dir) {
-  const files = new Map();
+export function readTree(dir: string): Map<string, string> {
+  const files = new Map<string, string>();
   if (!existsSync(dir)) return files;
-  const walk = (current) => {
+  const walk = (current: string): void => {
     for (const entry of readdirSync(current, { withFileTypes: true })) {
       const full = join(current, entry.name);
       if (entry.isDirectory()) walk(full);
@@ -87,9 +127,9 @@ export function readTree(dir) {
 }
 
 /** Lists the files that differ between expected and actual, with the reason. */
-export function diffTrees(expected, actual) {
+export function diffTrees(expected: Map<string, string>, actual: Map<string, string>): Difference[] {
   const names = [...new Set([...expected.keys(), ...actual.keys()])].sort();
-  const differences = [];
+  const differences: Difference[] = [];
   for (const name of names) {
     if (!actual.has(name)) differences.push({ name, reason: 'missing' });
     else if (!expected.has(name)) differences.push({ name, reason: 'unexpected' });
@@ -109,23 +149,29 @@ vars:secret [
 ]
 `;
 
-function resourceOf(path) {
+function resourceOf(path: string): string {
   if (!path.startsWith(API_PREFIX)) throw new Error(`Unexpected path outside ${API_PREFIX}: ${path}`);
   return path.slice(API_PREFIX.length).split('/')[0];
 }
 
 /** "v1_auth_token_create" in folder "auth" becomes "token_create". */
-function fileStem(operationId, folder) {
+function fileStem(operationId: string, folder: string): string {
   const prefix = `v1_${folder}_`;
   if (!operationId.startsWith(prefix)) throw new Error(`Unexpected operationId ${operationId} in ${folder}`);
   return operationId.slice(prefix.length);
 }
 
-function json(value) {
+function json(value: unknown): string {
   return `${JSON.stringify(value, null, 2)}\n`;
 }
 
-function renderRequest({ path, method, operation, seq, schema }) {
+function renderRequest({
+  path,
+  method,
+  operation,
+  seq,
+  schema,
+}: Entry & { seq: number; schema: OpenApiDocument }): string {
   const url = path.replace(/\{(\w+)\}/g, ':$1');
   const pathParams = (operation.parameters ?? []).filter((param) => param.in === 'path');
   const body = requestBodyJson(operation, schema);
@@ -149,19 +195,20 @@ function renderRequest({ path, method, operation, seq, schema }) {
 }
 
 /** Returns the JSON body text for an operation, or null when it has no request body. */
-function requestBodyJson(operation, schema) {
+function requestBodyJson(operation: Operation, schema: OpenApiDocument): string | null {
   if (operation.operationId === TOKEN_OPERATION) {
     return JSON.stringify({ username: '{{username}}', password: '{{password}}' }, null, 2);
   }
   const content = operation.requestBody?.content;
   if (!content) return null;
   const media = content['application/json'] ?? Object.values(content)[0];
+  if (!media) return null;
   return JSON.stringify(exampleFor(media.schema, schema), null, 2);
 }
 
 /** Builds a placeholder value for a schema, skipping read-only properties. */
-function exampleFor(node, schema) {
-  if (node.$ref) return exampleFor(schema.components.schemas[node.$ref.split('/').pop()], schema);
+function exampleFor(node: SchemaNode, schema: OpenApiDocument): unknown {
+  if (node.$ref) return exampleFor(schema.components.schemas[node.$ref.split('/').pop() ?? ''], schema);
   if (node.nullable) return null;
   if (node.enum) return node.enum[0];
   switch (node.type) {
@@ -186,14 +233,14 @@ function exampleFor(node, schema) {
   }
 }
 
-function indent(text) {
+function indent(text: string): string {
   return text
     .split('\n')
     .map((line) => `  ${line}`)
     .join('\n');
 }
 
-function main(command) {
+function main(command: string | undefined): number {
   if (command === 'generate') {
     const files = buildCollection(fetchSchema());
     rmSync(collectionDir, { recursive: true, force: true });
@@ -217,7 +264,7 @@ function main(command) {
       rmSync(tmp, { recursive: true, force: true });
     }
   }
-  console.error('Usage: node generate.mjs generate | check');
+  console.error('Usage: node generate.ts generate | check');
   return 2;
 }
 
