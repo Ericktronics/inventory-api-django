@@ -1,7 +1,7 @@
 import { render } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { vi } from "vitest";
-import { setToken } from "../auth/tokenStorage.js";
+import { setToken } from "../auth/tokenStorage.ts";
 import App from "../App.jsx";
 
 export const STAFF_USER = { username: "ada", is_staff: true, can_record_movement: true };

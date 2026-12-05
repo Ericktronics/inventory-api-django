@@ -1,16 +1,35 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { apiFetch, UNAUTHORIZED_EVENT } from "../api/client.js";
-import { clearToken, getToken, setToken } from "./tokenStorage.js";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import { apiFetch, UNAUTHORIZED_EVENT } from "../api/client.ts";
+import type { components } from "../api/schema.d.ts";
+import { clearToken, getToken, setToken } from "./tokenStorage.ts";
 
-const AuthContext = createContext(null);
+export type CurrentUser = components["schemas"]["CurrentUser"];
+export type AuthStatus = "loading" | "anonymous" | "authenticated";
+
+export interface AuthValue {
+  user: CurrentUser | null;
+  status: AuthStatus;
+  login: (username: string, password: string) => Promise<CurrentUser>;
+  logout: () => Promise<void>;
+}
+
+const AuthContext = createContext<AuthValue | null>(null);
 
 // status: "loading" while restoring a session, then "anonymous" or "authenticated".
-export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [status, setStatus] = useState(() => (getToken() ? "loading" : "anonymous"));
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<CurrentUser | null>(null);
+  const [status, setStatus] = useState<AuthStatus>(() => (getToken() ? "loading" : "anonymous"));
 
   const loadCurrentUser = useCallback(async () => {
-    const me = await apiFetch("/api/v1/auth/me/");
+    const me = await apiFetch<CurrentUser>("/api/v1/auth/me/");
     setUser(me);
     setStatus("authenticated");
     return me;
@@ -35,8 +54,8 @@ export function AuthProvider({ children }) {
   }, [forgetSession]);
 
   const login = useCallback(
-    async (username, password) => {
-      const { token } = await apiFetch("/api/v1/auth/token/", {
+    async (username: string, password: string) => {
+      const { token } = await apiFetch<{ token: string }>("/api/v1/auth/token/", {
         method: "POST",
         body: { username, password },
       });

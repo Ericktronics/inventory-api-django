@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AuthProvider } from "../auth/AuthContext.jsx";
+import { AuthProvider } from "../auth/AuthContext.tsx";
 import LoginPage from "./LoginPage.jsx";
 
 function jsonResponse(body, status = 200) {

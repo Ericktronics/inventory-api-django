@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { useAuth } from "../auth/AuthContext.jsx";
-import { createResource, deleteResource, listResource, updateResource } from "../api/resources.js";
+import { useAuth } from "../auth/AuthContext.tsx";
+import { createResource, deleteResource, listResource, updateResource } from "../api/resources.ts";
 import ErrorMessage from "../components/ErrorMessage.jsx";
 import Loading from "../components/Loading.jsx";
 import Pagination from "../components/Pagination.jsx";
 import ResourceForm from "../components/ResourceForm.jsx";
-import useApi from "../hooks/useApi.js";
+import useApi from "../hooks/useApi.ts";
 
 const PATH = "/api/v1/categories/";
 const ORDERING_OPTIONS = [

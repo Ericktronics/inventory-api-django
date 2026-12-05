@@ -1,25 +1,36 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { setToken, getToken } from "../auth/tokenStorage.js";
-import { ApiError, apiFetch, UNAUTHORIZED_EVENT } from "./client.js";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { setToken, getToken } from "../auth/tokenStorage.ts";
+import { ApiError, apiFetch, UNAUTHORIZED_EVENT } from "./client.ts";
 
-function jsonResponse(body, status = 200) {
+function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
     headers: { "Content-Type": "application/json" },
   });
 }
 
-function stubFetch(response) {
-  const fetchMock = vi.fn(async () => response);
+function stubFetch(response: Response) {
+  const fetchMock = vi.fn<(path: string, init?: RequestInit) => Promise<Response>>(async () => response);
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
 }
 
-async function captureError(promise) {
+type FetchMock = ReturnType<typeof stubFetch>;
+
+// The request init of call `index`, with headers narrowed to the plain object apiFetch sends.
+function sentRequest(fetchMock: FetchMock, index = 0) {
+  const call = fetchMock.mock.calls[index];
+  if (!call || !call[1]) throw new Error("expected a fetch call with init");
+  const init = call[1];
+  return { path: call[0], init, headers: (init.headers ?? {}) as Record<string, string> };
+}
+
+async function captureError(promise: Promise<unknown>): Promise<ApiError> {
   try {
     await promise;
   } catch (error) {
-    return error;
+    if (error instanceof ApiError) return error;
+    throw error;
   }
   throw new Error("expected the request to fail");
 }
@@ -30,10 +41,10 @@ describe("apiFetch request", () => {
 
     await apiFetch("/api/v1/items/");
 
-    const [path, init] = fetchMock.mock.calls[0];
+    const { path, init, headers } = sentRequest(fetchMock);
     expect(path).toBe("/api/v1/items/");
     expect(init.credentials).toBe("omit");
-    expect(init.headers.Authorization).toBeUndefined();
+    expect(headers.Authorization).toBeUndefined();
   });
 
   it("sends the stored token as a DRF Token header", async () => {
@@ -42,7 +53,7 @@ describe("apiFetch request", () => {
 
     await apiFetch("/api/v1/auth/me/");
 
-    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe("Token abc123");
+    expect(sentRequest(fetchMock).headers.Authorization).toBe("Token abc123");
   });
 
   it("sends a JSON body with a content type for POST", async () => {
@@ -50,10 +61,10 @@ describe("apiFetch request", () => {
 
     await apiFetch("/api/v1/auth/token/", { method: "POST", body: { username: "a" } });
 
-    const init = fetchMock.mock.calls[0][1];
+    const { init, headers } = sentRequest(fetchMock);
     expect(init.method).toBe("POST");
-    expect(init.headers["Content-Type"]).toBe("application/json");
-    expect(JSON.parse(init.body)).toEqual({ username: "a" });
+    expect(headers["Content-Type"]).toBe("application/json");
+    expect(JSON.parse(String(init.body))).toEqual({ username: "a" });
   });
 
   it("returns parsed JSON on success", async () => {
@@ -129,7 +140,7 @@ describe("apiFetch errors", () => {
 });
 
 describe("apiFetch 401 handling", () => {
-  let listener;
+  let listener: Mock<(event: Event) => void>;
 
   beforeEach(() => {
     listener = vi.fn();

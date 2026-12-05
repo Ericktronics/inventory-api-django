@@ -1,9 +1,23 @@
-import { clearToken, getToken } from "../auth/tokenStorage.js";
+import { clearToken, getToken } from "../auth/tokenStorage.ts";
 
 export const UNAUTHORIZED_EVENT = "inventory:unauthorized";
 
+export type FieldErrors = Record<string, unknown>;
+
+interface ApiErrorInit {
+  status: number;
+  code?: string | null;
+  detail: string;
+  fieldErrors?: FieldErrors | null;
+}
+
 export class ApiError extends Error {
-  constructor({ status, code = null, detail, fieldErrors = null }) {
+  status: number;
+  code: string | null;
+  detail: string;
+  fieldErrors: FieldErrors | null;
+
+  constructor({ status, code = null, detail, fieldErrors = null }: ApiErrorInit) {
     super(detail);
     this.name = "ApiError";
     this.status = status;
@@ -15,7 +29,7 @@ export class ApiError extends Error {
 
 // DRF field errors look like {"sku": ["This field is required."]}.
 // Use the first message so the caller always gets a readable string.
-function firstMessage(data) {
+function firstMessage(data: FieldErrors): string | null {
   for (const value of Object.values(data)) {
     if (Array.isArray(value) && typeof value[0] === "string") return value[0];
     if (typeof value === "string") return value;
@@ -23,20 +37,21 @@ function firstMessage(data) {
   return null;
 }
 
-function toApiError(response, data) {
+function toApiError(response: Response, data: unknown): ApiError {
   const status = response.status;
   if (data && typeof data === "object") {
-    const detail = typeof data.detail === "string" ? data.detail : firstMessage(data);
+    const fields = data as FieldErrors;
+    const detail = typeof fields.detail === "string" ? fields.detail : firstMessage(fields);
     if (detail !== null) {
-      const code = typeof data.code === "string" ? data.code : null;
-      const fieldErrors = typeof data.detail === "string" ? null : data;
+      const code = typeof fields.code === "string" ? fields.code : null;
+      const fieldErrors = typeof fields.detail === "string" ? null : fields;
       return new ApiError({ status, code, detail, fieldErrors });
     }
   }
   return new ApiError({ status, detail: response.statusText || `Request failed (${status})` });
 }
 
-async function readJson(response) {
+async function readJson(response: Response): Promise<unknown> {
   const text = await response.text();
   if (!text) return null;
   try {
@@ -46,14 +61,25 @@ async function readJson(response) {
   }
 }
 
+export interface ApiFetchOptions {
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  body?: unknown;
+  signal?: AbortSignal;
+}
+
 /**
  * Single entry point for every API call.
  *
- * credentials: "omit" keeps browser session cookies out of the request, so a
- * cross-site page cannot ride on them (no CSRF surface). Auth is the token only.
+ * The caller names the response type; the schema types in ./schema.d.ts are the
+ * source for those. credentials: "omit" keeps browser session cookies out of the
+ * request, so a cross-site page cannot ride on them (no CSRF surface). Auth is
+ * the token only.
  */
-export async function apiFetch(path, { method = "GET", body, signal } = {}) {
-  const headers = { Accept: "application/json" };
+export async function apiFetch<T = unknown>(
+  path: string,
+  { method = "GET", body, signal }: ApiFetchOptions = {},
+): Promise<T> {
+  const headers: Record<string, string> = { Accept: "application/json" };
   const token = getToken();
   if (token) headers.Authorization = `Token ${token}`;
   if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -73,5 +99,5 @@ export async function apiFetch(path, { method = "GET", body, signal } = {}) {
     window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
   }
   if (!response.ok) throw toApiError(response, data);
-  return data;
+  return data as T;
 }

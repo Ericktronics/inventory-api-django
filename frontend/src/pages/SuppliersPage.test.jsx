@@ -5,7 +5,7 @@ import { jsonResponse, stubFetch } from "../test/fetchStub.js";
 import SuppliersPage from "./SuppliersPage.jsx";
 
 const auth = vi.hoisted(() => ({ user: null }));
-vi.mock("../auth/AuthContext.jsx", () => ({
+vi.mock("../auth/AuthContext.tsx", () => ({
   useAuth: () => ({ user: auth.user }),
 }));
 

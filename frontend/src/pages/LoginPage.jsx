@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
-import { ApiError } from "../api/client.js";
-import { useAuth } from "../auth/AuthContext.jsx";
+import { ApiError } from "../api/client.ts";
+import { useAuth } from "../auth/AuthContext.tsx";
 import ErrorMessage from "../components/ErrorMessage.jsx";
 
 const THROTTLED = "Too many sign-in attempts. Wait a minute and try again.";

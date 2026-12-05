@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { ApiError } from "../api/client.js";
-import { listActiveSuppliers, recordMovement } from "../api/inventory.js";
-import useApi from "../hooks/useApi.js";
+import { ApiError } from "../api/client.ts";
+import { listActiveSuppliers, recordMovement } from "../api/inventory.ts";
+import useApi from "../hooks/useApi.ts";
 import ErrorMessage from "./ErrorMessage.jsx";
 
 const KINDS = [

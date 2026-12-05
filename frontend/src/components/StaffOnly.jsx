@@ -1,4 +1,4 @@
-import { useAuth } from "../auth/AuthContext.jsx";
+import { useAuth } from "../auth/AuthContext.tsx";
 
 // Hides the children from non-staff users. The backend still enforces the rule.
 export default function StaffOnly({ children }) {

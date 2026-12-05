@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ApiError } from "../api/client.js";
+import { ApiError } from "../api/client.ts";
 import ErrorMessage from "./ErrorMessage.jsx";
 
 const FIELDS = ["sku", "name", "description", "category", "price", "reorder_level", "is_active"];

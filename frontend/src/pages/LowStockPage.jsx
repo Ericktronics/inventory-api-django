@@ -1,11 +1,11 @@
 import { useSearchParams } from "react-router-dom";
-import { listLowStock } from "../api/inventory.js";
+import { listLowStock } from "../api/inventory.ts";
 import EmptyState from "../components/EmptyState.jsx";
 import ErrorMessage from "../components/ErrorMessage.jsx";
 import ItemTable from "../components/ItemTable.jsx";
 import Loading from "../components/Loading.jsx";
 import Pagination from "../components/Pagination.jsx";
-import useApi from "../hooks/useApi.js";
+import useApi from "../hooks/useApi.ts";
 
 export default function LowStockPage() {
   const [searchParams, setSearchParams] = useSearchParams();
