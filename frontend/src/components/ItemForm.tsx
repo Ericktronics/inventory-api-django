@@ -135,6 +135,7 @@ export default function ItemForm({ initial = BLANK, categories, submitLabel, onS
     <form aria-label="Item" onSubmit={handleSubmit} noValidate>
       <ErrorMessage error={formError} />
 
+      <div className="field">
       <label htmlFor="item-sku">SKU</label>
       <input
         id="item-sku"
@@ -146,7 +147,9 @@ export default function ItemForm({ initial = BLANK, categories, submitLabel, onS
         {...fieldError("sku")}
       />
       <FieldError id="sku-error" messages={errors.sku} />
+      </div>
 
+      <div className="field">
       <label htmlFor="item-name">Name</label>
       <input
         id="item-name"
@@ -157,7 +160,9 @@ export default function ItemForm({ initial = BLANK, categories, submitLabel, onS
         {...fieldError("name")}
       />
       <FieldError id="name-error" messages={errors.name} />
+      </div>
 
+      <div className="field">
       <label htmlFor="item-description">Description</label>
       <textarea
         id="item-description"
@@ -166,7 +171,9 @@ export default function ItemForm({ initial = BLANK, categories, submitLabel, onS
         {...fieldError("description")}
       />
       <FieldError id="description-error" messages={errors.description} />
+      </div>
 
+      <div className="field">
       <label htmlFor="item-category">Category</label>
       <select
         id="item-category"
@@ -183,7 +190,9 @@ export default function ItemForm({ initial = BLANK, categories, submitLabel, onS
         ))}
       </select>
       <FieldError id="category-error" messages={errors.category} />
+      </div>
 
+      <div className="field">
       <label htmlFor="item-price">Price</label>
       <input
         id="item-price"
@@ -196,7 +205,9 @@ export default function ItemForm({ initial = BLANK, categories, submitLabel, onS
         {...fieldError("price")}
       />
       <FieldError id="price-error" messages={errors.price} />
+      </div>
 
+      <div className="field">
       <label htmlFor="item-reorder-level">Reorder level</label>
       <input
         id="item-reorder-level"
@@ -209,7 +220,9 @@ export default function ItemForm({ initial = BLANK, categories, submitLabel, onS
         {...fieldError("reorder_level")}
       />
       <FieldError id="reorder_level-error" messages={errors.reorder_level} />
+      </div>
 
+      <div className="field">
       <label>
         <input
           type="checkbox"
@@ -220,6 +233,7 @@ export default function ItemForm({ initial = BLANK, categories, submitLabel, onS
         Active
       </label>
       <FieldError id="is_active-error" messages={errors.is_active} />
+      </div>
 
       <button type="submit" disabled={submitting}>
         {submitting ? "Saving…" : submitLabel}

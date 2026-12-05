@@ -14,23 +14,16 @@ function ItemSummary({ item, canEdit }: { item: Item; canEdit: boolean }) {
     <section>
       <header className="page-header">
         <h1>{item.name}</h1>
-        {canEdit && <Link to={`/items/${item.id}/edit`}>Edit</Link>}
+        {canEdit && <Link className="button" to={`/items/${item.id}/edit`}>Edit</Link>}
       </header>
-      <dl>
-        <dt>SKU</dt>
-        <dd>{item.sku}</dd>
-        <dt>Category</dt>
-        <dd>{item.category_name}</dd>
-        <dt>Price</dt>
-        <dd>{item.price}</dd>
-        <dt>Stock</dt>
-        <dd>{item.stock}</dd>
-        <dt>Reorder level</dt>
-        <dd>{item.reorder_level}</dd>
-        <dt>Low stock</dt>
-        <dd>{item.is_low_stock ? "Yes" : "No"}</dd>
-        <dt>Status</dt>
-        <dd>{item.is_active ? "Active" : "Inactive"}</dd>
+      <dl className="item-summary">
+        <div><dt>SKU</dt><dd className="sku">{item.sku}</dd></div>
+        <div><dt>Category</dt><dd>{item.category_name}</dd></div>
+        <div><dt>Price</dt><dd>{item.price}</dd></div>
+        <div><dt>Stock</dt><dd>{item.stock}</dd></div>
+        <div><dt>Reorder level</dt><dd>{item.reorder_level}</dd></div>
+        <div><dt>Low stock</dt><dd>{item.is_low_stock ? "Yes" : "No"}</dd></div>
+        <div><dt>Status</dt><dd>{item.is_active ? "Active" : "Inactive"}</dd></div>
       </dl>
     </section>
   );
@@ -50,13 +43,14 @@ function Ledger({ ledger, page, onPageChange }: LedgerProps) {
   }
   return (
     <>
+      <div className="table-wrap">
       <table>
         <thead>
           <tr>
             <th scope="col">When</th>
             <th scope="col">Kind</th>
-            <th scope="col">Change</th>
-            <th scope="col">Balance</th>
+            <th scope="col" className="num">Change</th>
+            <th scope="col" className="num">Balance</th>
             <th scope="col">Supplier</th>
             <th scope="col">Note</th>
             <th scope="col">By</th>
@@ -67,8 +61,8 @@ function Ledger({ ledger, page, onPageChange }: LedgerProps) {
             <tr key={movement.id}>
               <td>{new Date(movement.created_at).toLocaleString()}</td>
               <td>{movement.kind}</td>
-              <td>{movement.quantity_change}</td>
-              <td>{movement.balance_after}</td>
+              <td className="num">{movement.quantity_change}</td>
+              <td className="num">{movement.balance_after}</td>
               <td>{movement.supplier_name ?? ""}</td>
               <td>{movement.note}</td>
               <td>{movement.created_by}</td>
@@ -76,6 +70,7 @@ function Ledger({ ledger, page, onPageChange }: LedgerProps) {
           ))}
         </tbody>
       </table>
+      </div>
       <Pagination page={page} count={ledger.data.count} onPageChange={onPageChange} />
     </>
   );
@@ -102,7 +97,7 @@ export default function ItemDetailPage() {
 
   return (
     <div>
-      <p>
+      <p className="page-back">
         <Link to="/items">Back to items</Link>
       </p>
       {summary}

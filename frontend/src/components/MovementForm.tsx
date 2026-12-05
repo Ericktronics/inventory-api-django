@@ -70,9 +70,10 @@ export default function MovementForm({ itemId, onRecorded }: MovementFormProps) 
   }
 
   return (
-    <form aria-label="Record movement" onSubmit={handleSubmit}>
+    <form className="movement-form" aria-label="Record movement" onSubmit={handleSubmit}>
       <h2>Record movement</h2>
 
+      <div className="field">
       <label htmlFor="movement-kind">Kind</label>
       <select id="movement-kind" value={form.kind} onChange={(e) => update("kind", e.target.value)}>
         {KINDS.map((kind) => (
@@ -81,7 +82,9 @@ export default function MovementForm({ itemId, onRecorded }: MovementFormProps) 
           </option>
         ))}
       </select>
+      </div>
 
+      <div className="field">
       <label htmlFor="movement-quantity">Quantity</label>
       <input
         id="movement-quantity"
@@ -93,7 +96,9 @@ export default function MovementForm({ itemId, onRecorded }: MovementFormProps) 
         value={form.quantity}
         onChange={(e) => update("quantity", e.target.value)}
       />
+      </div>
 
+      <div className="field">
       <label htmlFor="movement-note">{isAdjust ? "Note (required)" : "Note"}</label>
       <input
         id="movement-note"
@@ -103,9 +108,11 @@ export default function MovementForm({ itemId, onRecorded }: MovementFormProps) 
         value={form.note}
         onChange={(e) => update("note", e.target.value)}
       />
+      </div>
 
       {isReceive && (
         <>
+        <div className="field">
           <label htmlFor="movement-supplier">Supplier</label>
           <select
             id="movement-supplier"
@@ -119,6 +126,7 @@ export default function MovementForm({ itemId, onRecorded }: MovementFormProps) 
               </option>
             ))}
           </select>
+</div>
           {suppliers.error && <ErrorMessage error={suppliers.error} />}
         </>
       )}
