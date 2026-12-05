@@ -3,6 +3,7 @@ import { Navigate, useLocation } from "react-router-dom";
 import { ApiError } from "../api/client.ts";
 import { useAuth } from "../auth/AuthContext.tsx";
 import ErrorMessage, { type DisplayableError } from "../components/ErrorMessage.tsx";
+import "../styles/login.css";
 
 const THROTTLED = "Too many sign-in attempts. Wait a minute and try again.";
 
@@ -41,6 +42,7 @@ export default function LoginPage() {
 
   return (
     <main className="login-page">
+      <p className="login-app-name">Inventory</p>
       <h1>Sign in</h1>
       <form onSubmit={handleSubmit}>
         <label>
