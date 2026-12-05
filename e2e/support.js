@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 export const E2E_DIR = dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = resolve(E2E_DIR, "..");
 export const FRONTEND_DIR = resolve(REPO_ROOT, "frontend");
+export const BACKEND_DIR = resolve(REPO_ROOT, "backend");
 export const BACKEND_PORT = 8765;
 export const FRONTEND_PORT = 5273;
 export const BACKEND_URL = `http://127.0.0.1:${BACKEND_PORT}`;
@@ -30,7 +31,7 @@ export function prepareEnv() {
 // Runs a manage.py command against the temporary database and returns its stdout.
 export function manage(args) {
   return execFileSync("uv", ["run", "python", "manage.py", ...args], {
-    cwd: REPO_ROOT,
+    cwd: BACKEND_DIR,
     env: process.env,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "inherit"],
