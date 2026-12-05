@@ -1,0 +1,188 @@
+// Host side of the factory: turns a plain text request into a run of agent containers.
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { parseArgs } from 'node:util';
+import { ATTRIBUTION } from './lib/attribution.mjs';
+
+const here = import.meta.dirname;
+const root = path.dirname(here);
+const IMAGE = 'inventory-factory';
+const AUTH = ['ANTHROPIC_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN'];
+const config = JSON.parse(fs.readFileSync(path.join(here, 'config.json'), 'utf8'));
+
+const docker = (args, options = {}) =>
+  execFileSync('docker', args, { encoding: 'utf8', maxBuffer: 200 * 1024 * 1024, ...options });
+const mount = (id) => ['-v', `factory-${id}:/run/factory`];
+const runDir = (id) => path.join(here, 'runs', id);
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Optional "key: value" header lines, then the request in plain words.
+export function parseRequest(text) {
+  const options = { agents: config.agents, budgetUsd: config.budgetUsd, deliver: 'none' };
+  const lines = text.replace(/\r/g, '').split('\n');
+  while (lines.length) {
+    const header = /^(agents|budget|deliver):\s*(\S+)\s*$/.exec(lines[0]);
+    if (!header) break;
+    const [, key, value] = header;
+    if (key === 'agents') options.agents = Number(value);
+    if (key === 'budget') options.budgetUsd = Number(value);
+    if (key === 'deliver') options.deliver = value;
+    lines.shift();
+  }
+  const request = lines.join('\n').trim();
+  if (!request) throw new Error('the request file has no request text');
+  if (!Number.isInteger(options.agents) || options.agents < 1 || options.agents > config.maxAgents) {
+    throw new Error(`agents must be 1-${config.maxAgents}`);
+  }
+  if (!(options.budgetUsd > 0)) throw new Error('budget must be a positive number of US dollars');
+  if (!['none', 'branch'].includes(options.deliver)) {
+    throw new Error('deliver must be "none" or "branch"');
+  }
+  return { ...options, request };
+}
+
+function build() {
+  docker(['build', '-f', path.join(here, 'Dockerfile'), '-t', IMAGE, root], { stdio: 'inherit' });
+}
+
+// A short-lived offline container with the run volume mounted.
+const once = (id, command, options = {}, extra = []) => docker(
+  ['run', '--rm', '-i', '--network', 'none', ...mount(id), ...extra, IMAGE, ...command], options);
+
+function assertRunId(id) {
+  if (!/^\d{14}$/.test(id ?? '')) throw new Error('expected a run id, such as 20260101120000');
+}
+
+async function run(file, { fake = false } = {}) {
+  if (!file) throw new Error('usage: run <request.txt> [--fake]');
+  const job = parseRequest(fs.readFileSync(file, 'utf8'));
+  const envFile = path.join(here, '.env');
+  if (fs.existsSync(envFile)) process.loadEnvFile(envFile);
+  const auth = AUTH.filter((name) => process.env[name]);
+  if (!fake && !auth.length) throw new Error(`set ${AUTH.join(' or ')} in factory/.env`);
+
+  const id = new Date().toISOString().replace(/\D/g, '').slice(0, 14);
+  const out = runDir(id);
+  fs.mkdirSync(out, { recursive: true });
+  console.log(`run ${id}: ${job.agents} agents, budget $${job.budgetUsd}${fake ? ' (fake claude)' : ''}`);
+
+  // Agents start from the committed HEAD. Uncommitted and ignored files never leave the host.
+  const base = path.join(out, 'base.bundle');
+  execFileSync('git', ['-C', root, 'bundle', 'create', '--quiet', base, 'HEAD']);
+  docker(['volume', 'create', `factory-${id}`]);
+  const seed = {
+    request: job.request, agents: job.agents,
+    budgetUsd: job.budgetUsd, maxAttempts: config.maxAttempts,
+  };
+  once(id, ['node', '/opt/factory/agent/init.mjs'], { input: fs.readFileSync(base) },
+    ['-e', `FACTORY_RUN=${JSON.stringify(seed)}`]);
+
+  const names = Array.from({ length: job.agents }, (_, i) => `factory-${id}-agent-${i + 1}`);
+  const stop = () => {
+    spawnSync('docker', ['rm', '-f', ...names]);
+    process.exit(130);
+  };
+  process.once('SIGINT', stop);
+  process.once('SIGTERM', stop);
+  const exits = names.map((name, i) => {
+    // "-e NAME" without a value keeps the credential out of the process list.
+    const access = fake
+      ? ['--network', 'none', '-e', 'CLAUDE_BIN=/opt/factory/test/fake-claude.mjs',
+        '-e', 'FACTORY_POLL_MS=500']
+      : auth.flatMap((key) => ['-e', key]);
+    docker(['run', '-d', '--name', name, '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges',
+      '--memory', '4g', '--pids-limit', '512', ...mount(id),
+      '-e', `FACTORY_AGENT=agent-${i + 1}`, ...access, IMAGE]);
+    const logs = spawn('docker', ['logs', '-f', name]);
+    const sink = fs.createWriteStream(path.join(out, `agent-${i + 1}.log`));
+    for (const stream of [logs.stdout, logs.stderr]) {
+      stream.on('data', (chunk) => {
+        sink.write(chunk);
+        process.stdout.write(chunk);
+      });
+    }
+    return new Promise((resolve) => logs.on('close', resolve));
+  });
+  await Promise.all(exits);
+  process.off('SIGINT', stop);
+  process.off('SIGTERM', stop);
+  docker(['rm', '-f', ...names]);
+
+  // The final gates may need npm to install packages. This container gets no credential.
+  const report = spawnSync('docker', ['run', '--rm', ...(fake ? ['--network', 'none'] : []),
+    '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', ...mount(id),
+    '-e', 'FACTORY_AGENT=verifier', IMAGE, 'node', '/opt/factory/agent/report.mjs'],
+  { encoding: 'utf8', maxBuffer: 50 * 1024 * 1024 });
+  const reportFile = path.join(out, 'report.md');
+  fs.writeFileSync(reportFile, report.stdout + report.stderr);
+  console.log(`\n${report.stdout.split('\n')[0]}\nreport: ${path.relative(root, reportFile)}`);
+  if (job.deliver === 'branch' && report.status === 0) collect(id);
+  else console.log(`bring the code over with: node factory/factory.mjs collect ${id}`);
+  return report.status;
+}
+
+// Copies the integration branch into a new local branch. Nothing is pushed or merged.
+function collect(id) {
+  assertRunId(id);
+  const bundle = path.join(runDir(id), 'result.bundle');
+  const data = once(id, ['git', '-C', '/run/factory/hub.git', 'bundle', 'create', '-', 'integration'],
+    { encoding: 'buffer' });
+  fs.mkdirSync(runDir(id), { recursive: true });
+  fs.writeFileSync(bundle, data);
+  const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' });
+  git('fetch', '--quiet', bundle, 'integration');
+  if (ATTRIBUTION.test(git('log', '--format=%B', 'HEAD..FETCH_HEAD'))) {
+    throw new Error('refusing to create the branch: a commit has a Co-Authored-By or attribution line');
+  }
+  git('branch', `factory/${id}`, 'FETCH_HEAD');
+  console.log(`created local branch factory/${id}`);
+}
+
+function status(id) {
+  assertRunId(id);
+  console.log(once(id, ['sh', '-c', 'bus status; echo; bus log'], {}, ['-e', 'FACTORY_AGENT=host']));
+}
+
+// Polls instead of using fs.watch, so a file is only picked up once it has stopped changing.
+async function watch(flags) {
+  const inbox = path.join(here, 'inbox');
+  const processed = path.join(inbox, 'processed');
+  fs.mkdirSync(processed, { recursive: true });
+  console.log(`watching ${path.relative(root, inbox)}/*.txt`);
+  for (;;) {
+    const ready = fs.readdirSync(inbox).sort().find((name) => name.endsWith('.txt')
+      && Date.now() - fs.statSync(path.join(inbox, name)).mtimeMs > 3000);
+    if (ready) {
+      // Move it first, so a request that fails is not retried forever and billed again.
+      const taken = path.join(processed, `${Date.now()}-${ready}`);
+      fs.renameSync(path.join(inbox, ready), taken);
+      try {
+        await run(taken, flags);
+      } catch (error) {
+        console.error(`${ready}: ${error.message}`);
+      }
+    }
+    await sleep(2000);
+  }
+}
+
+if (process.argv[1] === import.meta.filename) {
+  const { values, positionals } = parseArgs(
+    { allowPositionals: true, options: { fake: { type: 'boolean' } } });
+  const [name, argument] = positionals;
+  const commands = {
+    build,
+    run: async () => { process.exitCode = await run(argument, values); },
+    watch: () => watch(values),
+    status: () => status(argument),
+    collect: () => collect(argument),
+  };
+  try {
+    if (!Object.hasOwn(commands, name)) throw new Error(`commands: ${Object.keys(commands).join(', ')}`);
+    await commands[name]();
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
+}

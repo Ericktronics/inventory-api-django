@@ -1,0 +1,4 @@
+.env
+runs/
+inbox/*
+!inbox/.gitkeep

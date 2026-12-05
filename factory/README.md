@@ -1,0 +1,78 @@
+# Software factory
+
+Drop a plain text request into `factory/inbox/`. Several Claude Code agents, each in its own
+container, plan it, build it, review each other's work and merge it into one branch.
+Every agent is a senior engineer who covers backend, frontend, DevOps and QA.
+
+Requires Docker and Node 22 or newer on the host. The image uses Node 24.
+
+## Use
+
+```bash
+node factory/factory.mjs build
+cp factory/.env.example factory/.env      # add an API key or OAuth token
+node factory/factory.mjs watch            # then copy a .txt file into factory/inbox/
+# or run one file directly:
+node factory/factory.mjs run factory/examples/request.txt
+```
+
+Add `--fake` to `run` or `watch` to rehearse the whole flow with a scripted stand-in for
+Claude. It needs no credentials, has no network access and costs nothing. It ignores the
+request text and only retitles the README, so do not merge its result.
+
+| Command | Effect |
+|---|---|
+| `status <run id>` | tasks, file locks and recent messages of a run |
+| `collect <run id>` | create local branch `factory/<run id>` from the result |
+
+## Request file
+
+```text
+agents: 2
+budget: 5
+deliver: branch
+
+What you want built, in plain words.
+```
+
+All three header lines are optional. `agents` is 1-4. `budget` is the US dollar ceiling for the
+whole run. `deliver: branch` creates the local branch automatically if everything passes.
+
+## How a run works
+
+1. The committed `HEAD` is bundled into a new Docker volume holding a bare "hub" repository
+   and the shared board. Uncommitted changes are not included.
+2. One agent writes the plan. Agents then claim tasks whose dependencies are merged.
+3. The author builds on `task/<id>` and runs `bus submit`, which rebases, runs the gates and
+   hands the task to a peer.
+4. The peer reviews and runs `bus approve` (rebase, gates, merge into `integration`) or
+   `bus reject`.
+5. A clean container reruns the gates and writes `factory/runs/<run id>/report.md`.
+
+Frontend, Bruno and end-to-end gates run only when `frontend/`, `bruno/` or `e2e/` has a
+`package.json`. `examples/fullstack.txt` is a request that creates all three. In a real run the
+final verification container has network access, so npm can install packages.
+
+Gates, model and limits are in `config.json`. Rebuild the image after changing anything under
+`factory/` except `factory.mjs`. Rebuild also after changing `pyproject.toml` or `uv.lock`.
+
+## How agents talk
+
+- `bus post`, `bus inbox` and `bus wait` use a shared message log. A hook delivers new
+  messages to a running session after each tool call.
+- Editing a file locks it. A peer who tries to edit it is refused and told who holds it.
+  Locks are released when the task is submitted.
+- Merge conflicts are posted to everyone and sent back to the author to resolve.
+
+## Safety limits
+
+- Agents run with `--dangerously-skip-permissions`. The container is the boundary: no host
+  directory is mounted, all Linux capabilities are dropped and the user is not root.
+- Containers in a real run have unrestricted outbound network access and hold your credential
+  in their environment. Only run requests and repositories you trust.
+- Agents share one writable volume, so the board and gates guard against mistakes, not
+  against a hostile agent. Read the diff before merging.
+- Commits carry no `Co-Authored-By` or AI attribution lines. A git hook strips them, and
+  `submit`, `approve` and `collect` refuse any commit that still has one.
+- Nothing is pushed to GitHub and nothing is merged into your branches.
+- Volumes are kept after a run. Remove one with `docker volume rm factory-<run id>`.

@@ -1,0 +1,8 @@
+*
+!pyproject.toml
+!uv.lock
+!.python-version
+!factory/config.json
+!factory/lib
+!factory/agent
+!factory/test/fake-claude.mjs
