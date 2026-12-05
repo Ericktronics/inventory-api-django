@@ -57,7 +57,7 @@ npm run build         # vite build into dist/ (git-ignored)
 npm run dev           # dev server with /api proxied to http://127.0.0.1:8000 (manual use)
 ```
 
-- Unit tests sit next to the code they test (`*.test.js`, `*.test.jsx`).
+- Unit tests sit next to the code they test (`*.test.ts`, `*.test.tsx`).
 - `src/test/` holds the Vitest setup and the fetch and inventory stubs used by page tests.
 - To point the dev proxy at another backend, set `VITE_API_TARGET`.
 
@@ -71,14 +71,14 @@ npx playwright install chromium   # one-time browser download
 npm test                          # playwright test
 ```
 
-How it works (see `e2e/support.js`, `e2e/playwright.config.js` and `e2e/start-backend.mjs`):
+How it works (see `e2e/support.ts`, `e2e/playwright.config.ts` and `e2e/start-backend.ts`):
 
 - A temporary directory holds a fresh SQLite database. The suite never touches
   `db.sqlite3` or your `.env`.
 - Passwords are random per run, from `E2E_PASSWORD`. The users (`e2e-admin`, `e2e-clerk`,
   `e2e-viewer`) are created on that database only.
 - The backend runs on `127.0.0.1:8765` and the frontend dev server on `127.0.0.1:5273`.
-  Playwright stops both when the run ends. `global-teardown.js` removes the temporary
+  Playwright stops both when the run ends. `global-teardown.ts` removes the temporary
   directory.
 - Tests run one at a time (`workers: 1`) in Chromium, headless.
 - Failed tests keep a trace (`trace: retain-on-failure`). Open it with
@@ -88,9 +88,9 @@ Suites:
 
 | File | Checks |
 |---|---|
-| `tests/auth.spec.js` | sign in through the form, sign out, wrong password is rejected |
-| `tests/items.spec.js` | browse and search items, record a movement and see stock change, over-issue is rejected |
-| `tests/viewer.spec.js` | a viewer sees no edit or record controls, and the API returns 403 for a movement |
+| `tests/auth.spec.ts` | sign in through the form, sign out, wrong password is rejected |
+| `tests/items.spec.ts` | browse and search items, record a movement and see stock change, over-issue is rejected |
+| `tests/viewer.spec.ts` | a viewer sees no edit or record controls, and the API returns 403 for a movement |
 
 ## Bruno collection
 
@@ -99,7 +99,7 @@ Run from `bruno/`.
 ```bash
 npm ci
 npm run check     # exits 1 if collection/ differs from the schema (runs manage.py spectacular)
-npm test          # node --test test/generate.test.mjs
+npm test          # node --test test/*.test.ts
 npm run generate  # rewrites collection/ — only after an API change, then commit the result
 ```
 

@@ -103,7 +103,7 @@ deleted. Nothing in this project revokes tokens when a password changes. Deactiv
 ## How the React app stores the token
 
 - `auth/token/` returns the key, and the app saves it in `sessionStorage`
-  (`frontend/src/auth/tokenStorage.js`). It is cleared on logout, on a 401 from any request,
+  (`frontend/src/auth/tokenStorage.ts`). It is cleared on logout, on a 401 from any request,
   and when the session cannot be restored.
 - The key is sent only in the `Authorization` header, never in a URL.
 - `sessionStorage` is per tab and is lost when the tab closes.

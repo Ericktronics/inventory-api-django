@@ -102,9 +102,9 @@ SQLite ignores `select_for_update()`. Concurrency safety here comes from `transa
 
 ### Frontend, end-to-end and Bruno
 
-- `frontend/` is a React SPA (Vite, React Router). It talks only to `/api/v1/` and keeps the token in `sessionStorage` (`src/auth/tokenStorage.js`, the only module that touches it). The UI mirrors backend permissions for display; the backend enforces them. Never use `dangerouslySetInnerHTML`.
+- `frontend/` is a React SPA (Vite, React Router). It talks only to `/api/v1/` and keeps the token in `sessionStorage` (`src/auth/tokenStorage.ts`, the only module that touches it). The UI mirrors backend permissions for display; the backend enforces them. Never use `dangerouslySetInnerHTML`.
 - `e2e/` is Playwright. It runs the backend and frontend on a temporary SQLite database that is removed afterwards. It never reads `.env` or `db.sqlite3`.
-- `bruno/collection/` is generated from the Django OpenAPI schema by `bruno/generate.mjs`. Change the API, then run `npm run generate`; `npm run check` fails when the committed files are stale.
-- JavaScript only in these three directories (no TypeScript). ES modules, Node 24. Each directory with a `package.json` commits its `package-lock.json` and has a `.gitignore` for `node_modules` and build output.
+- `bruno/collection/` is generated from the Django OpenAPI schema by `bruno/generate.ts`. Change the API, then run `npm run generate`; `npm run check` fails when the committed files are stale.
+- TypeScript only in these three directories (no `.js`, `.jsx` or `.mjs` files; `strict` on; no `any`, `@ts-ignore` or `@ts-expect-error`). ES modules, Node 24 runs `.ts` files directly in `bruno/` and `e2e/`, so relative imports there use the `.ts` extension. `npm run lint` in `frontend/` also type-checks. Each directory with a `package.json` commits its `package-lock.json` and has a `.gitignore` for `node_modules` and build output.
 - Auth endpoints: `auth/token/` (login, throttled 5/min per IP), `auth/me/`, `auth/logout/` (deletes the caller's token). Tokens do not expire. See `docs/authentication.md`.
 - Architecture, request flow and frontend structure: `docs/architecture.md`.
