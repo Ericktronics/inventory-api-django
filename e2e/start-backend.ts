@@ -1,7 +1,7 @@
 // Prepares a temporary database and serves the Django API for the e2e suite.
 // Never touches the developer's db.sqlite3 (see prepareEnv in support.js).
 import { spawn } from "node:child_process";
-import { BACKEND_DIR, BACKEND_PORT, manage, prepareEnv } from "./support.js";
+import { BACKEND_DIR, BACKEND_PORT, manage, prepareEnv } from "./support.ts";
 
 prepareEnv();
 manage(["migrate", "--noinput"]);
@@ -29,7 +29,7 @@ const server = spawn(
   { cwd: BACKEND_DIR, env: process.env, stdio: "inherit" },
 );
 
-for (const signal of ["SIGINT", "SIGTERM"]) {
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.on(signal, () => server.kill(signal));
 }
 server.on("exit", (code) => process.exit(code ?? 0));

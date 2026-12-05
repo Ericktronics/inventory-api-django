@@ -9,7 +9,7 @@ import {
   FRONTEND_PORT,
   FRONTEND_URL,
   prepareEnv,
-} from "./support.js";
+} from "./support.ts";
 
 prepareEnv();
 
@@ -24,7 +24,7 @@ export default defineConfig({
   retries: 0,
   timeout: 60_000,
   reporter: [["list"]],
-  globalTeardown: "./global-teardown.js",
+  globalTeardown: "./global-teardown.ts",
   use: {
     baseURL: FRONTEND_URL,
     headless: true,
@@ -38,7 +38,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: "node start-backend.mjs",
+      command: "node start-backend.ts",
       cwd: E2E_DIR,
       url: `${BACKEND_URL}/admin/login/`,
       reuseExistingServer: false,

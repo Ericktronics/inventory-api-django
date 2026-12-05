@@ -1,7 +1,7 @@
-import { expect, test } from "@playwright/test";
-import { USERS, signInAs } from "./helpers.js";
+import { expect, test, type Page } from "@playwright/test";
+import { USERS, signInAs } from "./helpers.ts";
 
-const stockOf = (page) => page.locator('dt:text-is("Stock") + dd');
+const stockOf = (page: Page) => page.locator('dt:text-is("Stock") + dd');
 
 test.describe("stock clerk", () => {
   test.beforeEach(async ({ page }) => {

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { USERS, signInAs, tokenFor } from "./helpers.js";
+import { USERS, signInAs, tokenFor } from "./helpers.ts";
 
 test.describe("viewer", () => {
   test("sees no edit or record controls on an item", async ({ page }) => {
@@ -17,7 +17,9 @@ test.describe("viewer", () => {
     const headers = { Authorization: `Token ${tokenFor(USERS.viewer)}` };
     const items = await request.get("/api/v1/items/", { headers });
     expect(items.ok()).toBe(true);
-    const keyboard = (await items.json()).results.find((item) => item.sku === "EL-KB-01");
+    const body: { results: { id: number; sku: string }[] } = await items.json();
+    const keyboard = body.results.find((item) => item.sku === "EL-KB-01");
+    if (!keyboard) throw new Error("EL-KB-01 not found");
 
     const response = await request.post(`/api/v1/items/${keyboard.id}/movements/`, {
       headers,
