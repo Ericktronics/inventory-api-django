@@ -38,11 +38,27 @@ What you want built, in plain words.
 All three header lines are optional. `agents` is 1-4. `budget` is the US dollar ceiling for the
 whole run. `deliver: branch` creates the local branch automatically if everything passes.
 
+### Planning ahead
+
+Agents run on a small model (`model` in `config.json`). For better results, plan in your own
+Claude Code session with a stronger model and append the plan to the request file. The factory
+then skips its planning session. See `examples/planned.txt`.
+
+```text
+--- plan ---
+[{"id": "kebab-id", "title": "...", "description": "...", "after": []}]
+```
+
+Write each `description` so it can be followed without guessing: files to change, the approach,
+decisions already made and acceptance checks. Keep tasks small. Tasks that edit the same files
+belong together or must be ordered with `after`, which may only name earlier tasks.
+
 ## How a run works
 
 1. The committed `HEAD` is bundled into a new Docker volume holding a bare "hub" repository
    and the shared board. Uncommitted changes are not included.
-2. One agent writes the plan. Agents then claim tasks whose dependencies are merged.
+2. If the request file has no plan, one agent writes it. Agents then claim tasks whose
+   dependencies are merged.
 3. The author builds on `task/<id>` and runs `bus submit`, which rebases, runs the gates and
    hands the task to a peer.
 4. The peer reviews and runs `bus approve` (rebase, gates, merge into `integration`) or

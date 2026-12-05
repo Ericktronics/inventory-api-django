@@ -67,6 +67,9 @@ function runClaude(claim, repo) {
     '--append-system-prompt', fs.readFileSync(path.join(here, 'engineer.md'), 'utf8'),
     '--settings', path.join(here, 'settings.json'),
     '--model', settings.model,
+    // Every loaded tool definition costs input tokens on every turn.
+    '--tools', 'Bash,Read,Edit,Write',
+    '--strict-mcp-config',
     '--max-budget-usd', claim.allotUsd.toFixed(2),
     '--output-format', 'stream-json', '--verbose',
     '--dangerously-skip-permissions',

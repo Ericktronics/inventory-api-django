@@ -34,6 +34,10 @@ uv run python manage.py test catalog.tests.test_services.RecordMovementTests.tes
 
 Tests need `DJANGO_SECRET_KEY` and `DJANGO_DEBUG=true` (both come from `.env`). With debug off, `SECURE_SSL_REDIRECT` is on and most API tests fail.
 
+## Software factory
+
+When asked to send work to the factory, plan it in this session and write a request file with a `--- plan ---` section (format in `factory/README.md`) to `factory/inbox/`. Factory agents run on a small model, so make each task description explicit. Starting a live run uses the user's plan limits: ask first.
+
 ## Architecture
 
 ### Apps and dependency direction

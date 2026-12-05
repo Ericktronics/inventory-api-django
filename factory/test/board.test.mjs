@@ -82,3 +82,12 @@ test('request files take optional headers', () => {
   assert.throws(() => parseRequest('agents: 99\n\nx'), /agents/);
   assert.throws(() => parseRequest('\n'), /no request/);
 });
+
+test('a request file may carry its own plan', () => {
+  const file = (plan) => `agents: 2\n\nAdd a thing\n\n--- plan ---\n${JSON.stringify(plan)}`;
+  const job = parseRequest(file(tasks));
+  assert.equal(job.request, 'Add a thing');
+  assert.deepEqual(job.tasks, tasks);
+  assert.throws(() => parseRequest(file([])), /non-empty/);
+  assert.throws(() => parseRequest('x\n--- plan ---\nnot json'), SyntaxError);
+});

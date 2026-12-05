@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { ATTRIBUTION } from './lib/attribution.mjs';
+import { initialState, setPlan } from './lib/board.mjs';
 
 const here = import.meta.dirname;
 const root = path.dirname(here);
@@ -17,7 +18,15 @@ const mount = (id) => ['-v', `factory-${id}:/run/factory`];
 const runDir = (id) => path.join(here, 'runs', id);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// Optional "key: value" header lines, then the request in plain words.
+// A plan written in advance spares the factory its own planning session. It is validated here,
+// so a bad one fails before any container or volume exists.
+function parsePlan(json) {
+  const tasks = JSON.parse(json);
+  setPlan(initialState({}), tasks);
+  return tasks;
+}
+
+// Optional "key: value" header lines, the request in plain words, then an optional plan.
 export function parseRequest(text) {
   const options = { agents: config.agents, budgetUsd: config.budgetUsd, deliver: 'none' };
   const lines = text.replace(/\r/g, '').split('\n');
@@ -30,7 +39,9 @@ export function parseRequest(text) {
     if (key === 'deliver') options.deliver = value;
     lines.shift();
   }
-  const request = lines.join('\n').trim();
+  const [body, plan, ...extra] = lines.join('\n').split(/^--- plan ---$/m);
+  if (extra.length) throw new Error('the request file may contain only one plan');
+  const request = body.trim();
   if (!request) throw new Error('the request file has no request text');
   if (!Number.isInteger(options.agents) || options.agents < 1 || options.agents > config.maxAgents) {
     throw new Error(`agents must be 1-${config.maxAgents}`);
@@ -39,7 +50,7 @@ export function parseRequest(text) {
   if (!['none', 'branch'].includes(options.deliver)) {
     throw new Error('deliver must be "none" or "branch"');
   }
-  return { ...options, request };
+  return { ...options, request, ...(plan !== undefined && { tasks: parsePlan(plan) }) };
 }
 
 function build() {
@@ -72,7 +83,7 @@ async function run(file, { fake = false } = {}) {
   execFileSync('git', ['-C', root, 'bundle', 'create', '--quiet', base, 'HEAD']);
   docker(['volume', 'create', `factory-${id}`]);
   const seed = {
-    request: job.request, agents: job.agents,
+    request: job.request, tasks: job.tasks, agents: job.agents,
     budgetUsd: job.budgetUsd, maxAttempts: config.maxAttempts,
   };
   once(id, ['node', '/opt/factory/agent/init.mjs'], { input: fs.readFileSync(base) },
