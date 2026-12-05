@@ -1,0 +1,26 @@
+[project]
+name = "inventory-api-django"
+version = "0.1.0"
+description = "Inventory and stock-ledger REST API built with Django REST Framework"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "django>=6.1.4",
+    "django-filter>=26.2",
+    "djangorestframework>=3.18.3",
+    "drf-spectacular>=0.30.0",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["*/migrations"]
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, import sorting, likely bugs, modern syntax, Django rules
+select = ["E", "F", "I", "B", "UP", "DJ"]
