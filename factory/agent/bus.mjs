@@ -40,9 +40,12 @@ function requireRole(role) {
   if (env.FACTORY_ROLE !== role) throw new BusError(`only a ${role} session can do this`);
 }
 
+// Gates are written relative to the repository root, wherever the agent happens to be.
 export function runGates(gates) {
+  const cwd = git('rev-parse', '--show-toplevel');
   for (const command of gates) {
-    const run = spawnSync('sh', ['-c', command], { encoding: 'utf8', maxBuffer: 50 * 1024 * 1024 });
+    const run = spawnSync('sh', ['-c', command],
+      { cwd, encoding: 'utf8', maxBuffer: 50 * 1024 * 1024 });
     if (run.status !== 0) return { command, output: `${run.stdout}${run.stderr}`.slice(-4000) };
   }
   return null;

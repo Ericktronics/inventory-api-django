@@ -14,6 +14,8 @@ cp factory/.env.example factory/.env      # add an API key or OAuth token
 node factory/factory.mjs watch            # then copy a .txt file into factory/inbox/
 # or run one file directly:
 node factory/factory.mjs run factory/examples/request.txt
+# or several in order, each starting from what the one before merged:
+node factory/factory.mjs run first.txt second.txt
 ```
 
 Add `--fake` to `run` or `watch` to rehearse the whole flow with a scripted stand-in for
@@ -25,6 +27,9 @@ request text and only retitles the README, so do not merge its result.
 | `status <run id>` | tasks, file locks and recent messages of a run |
 | `collect <run id>` | create local branch `factory/<run id>` from the result |
 | `pr <run id>` | push that branch and open a pull request to `main` |
+
+When several files are given to `run`, all but the last need `deliver: merge`, and the chain
+stops at the first run that fails.
 
 ## Request file
 
@@ -41,6 +46,12 @@ whole run. If everything passes, `deliver: branch` creates the local branch and 
 pushes it and opens a pull request. Pull requests need the GitHub CLI (`gh auth login`) on the
 host, and are filled from `.github/pull_request_template.md`. Containers never get GitHub access.
 A `--fake` run never opens one.
+
+`deliver: merge` opens the pull request and merges it once the gates pass, **with nobody reviewing
+the diff**. It merges with `gh pr merge --admin`, so your GitHub login must be allowed to bypass the
+rules on `main`. It only starts from a clean `main` checkout that matches `origin/main`, and
+fast-forwards that checkout after merging. Gates cannot judge design or whether every acceptance
+criterion was met.
 
 ### Planning ahead
 
@@ -93,6 +104,6 @@ Gates, model and limits are in `config.json`. Rebuild the image after changing a
   against a hostile agent. Read the diff before merging.
 - Commits carry no `Co-Authored-By` or AI attribution lines. A git hook strips them, and
   `submit`, `approve` and `collect` refuse any commit that still has one.
-- Only `deliver: pr` and the `pr` command push anything, and only the `factory/<run id>` branch.
-  Nothing is ever pushed or merged into `main`.
+- Only `deliver: pr`, `deliver: merge` and the `pr` command push anything, and only the
+  `factory/<run id>` branch. Nothing is pushed to `main` directly. Only `deliver: merge` merges.
 - Volumes are kept after a run. Remove one with `docker volume rm factory-<run id>`.
