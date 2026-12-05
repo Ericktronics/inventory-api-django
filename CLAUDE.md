@@ -50,6 +50,13 @@ cd bruno && npm run generate                               # regenerate collecti
 
 The e2e suite needs Chromium once: `cd e2e && npx playwright install chromium`.
 
+## Reading files
+
+- Search with `grep` first, then read only the matching section using `offset` and `limit`.
+- Do not re-read a file already in context unless it changed.
+- Do not read lockfiles (`uv.lock`, `package-lock.json`) or `bruno/collection/` in full.
+- For broad exploration, use a subagent and return only the findings.
+
 ## Software factory
 
 When asked to send work to the factory, plan it in this session and write a request file with a `--- plan ---` section (format in `factory/README.md`) to `factory/inbox/`. Factory agents run on a small model, so make each task description explicit. Starting a live run uses the user's plan limits: ask first.
