@@ -2,18 +2,18 @@
   "model": "claude-haiku-5-5",
   "agents": 2,
   "maxAgents": 4,
+  "agentNames": ["ada", "linus", "grace", "alan"],
   "budgetUsd": 5,
   "sessionBudgetUsd": 4,
   "sessionTimeoutMinutes": 30,
   "maxAttempts": 3,
   "gates": [
-    "uv run python manage.py test",
-    "uv run ruff check .",
-    "uv run ruff format --check .",
-    "uv run python manage.py makemigrations --check --dry-run",
-    "uv run python manage.py spectacular --validate --fail-on-warn --file /dev/null",
-    "if [ -f frontend/package.json ]; then cd frontend && npm ci && npm run lint && npm test && npm run build; fi",
-    "if [ -f bruno/package.json ]; then cd bruno && npm ci && npm run check; fi",
-    "if [ -f e2e/package.json ]; then cd e2e && npm ci && npm test; fi"
+    "cd backend && uv run python manage.py test",
+    "cd backend && uv run ruff check . && uv run ruff format --check .",
+    "cd backend && uv run python manage.py makemigrations --check --dry-run",
+    "cd backend && uv run python manage.py spectacular --validate --fail-on-warn --file /dev/null",
+    "cd frontend && npm ci && npm run lint && npm test && npm run build",
+    "cd bruno && npm ci && npm test && npm run check",
+    "cd e2e && npm ci && npm test"
   ]
 }

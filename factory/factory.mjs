@@ -33,12 +33,13 @@ export function parseRequest(text) {
   const options = { agents: config.agents, budgetUsd: config.budgetUsd, deliver: 'none' };
   const lines = text.replace(/\r/g, '').split('\n');
   while (lines.length) {
-    const header = /^(agents|budget|deliver):\s*(\S+)\s*$/.exec(lines[0]);
+    const header = /^(agents|budget|deliver|model):\s*(\S+)\s*$/.exec(lines[0]);
     if (!header) break;
     const [, key, value] = header;
     if (key === 'agents') options.agents = Number(value);
     if (key === 'budget') options.budgetUsd = Number(value);
     if (key === 'deliver') options.deliver = value;
+    if (key === 'model') options.model = value;
     lines.shift();
   }
   const [body, plan, ...extra] = lines.join('\n').split(/^--- plan ---$/m);
@@ -48,6 +49,9 @@ export function parseRequest(text) {
   if (!Number.isInteger(options.agents) || options.agents < 1 || options.agents > config.maxAgents) {
     throw new Error(`agents must be 1-${config.maxAgents}`);
   }
+  if (options.model && !/^claude-[a-z0-9-]+$/.test(options.model)) {
+    throw new Error('model must be a Claude model id');
+  }
   if (!(options.budgetUsd > 0)) throw new Error('budget must be a positive number of US dollars');
   if (!['none', 'branch', 'pr'].includes(options.deliver)) {
     throw new Error('deliver must be "none", "branch" or "pr"');
@@ -56,7 +60,9 @@ export function parseRequest(text) {
 }
 
 function build() {
-  docker(['build', '-f', path.join(here, 'Dockerfile'), '-t', IMAGE, root], { stdio: 'inherit' });
+  const backend = fs.existsSync(path.join(root, 'backend', 'pyproject.toml')) ? 'backend' : '.';
+  docker(['build', '-f', path.join(here, 'Dockerfile'), '--build-arg', `BACKEND_DIR=${backend}`,
+    '-t', IMAGE, root], { stdio: 'inherit' });
 }
 
 // A short-lived offline container with the run volume mounted.
@@ -93,7 +99,9 @@ async function run(file, { fake = false } = {}) {
   once(id, ['node', '/opt/factory/agent/init.mjs'], { input: fs.readFileSync(base) },
     ['-e', `FACTORY_RUN=${JSON.stringify(seed)}`]);
 
-  const names = Array.from({ length: job.agents }, (_, i) => `factory-${id}-agent-${i + 1}`);
+  // A name identifies an agent everywhere: container, log file, messages and commits.
+  const agents = config.agentNames.slice(0, job.agents);
+  const names = agents.map((agent) => `factory-${id}-${agent}`);
   const stop = () => {
     spawnSync('docker', ['rm', '-f', ...names]);
     process.exit(130);
@@ -106,11 +114,12 @@ async function run(file, { fake = false } = {}) {
       ? ['--network', 'none', '-e', 'CLAUDE_BIN=/opt/factory/test/fake-claude.mjs',
         '-e', 'FACTORY_POLL_MS=500']
       : auth.flatMap((key) => ['-e', key]);
+    if (job.model) access.push('-e', `FACTORY_MODEL=${job.model}`);
     docker(['run', '-d', '--name', name, '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges',
       '--memory', '4g', '--pids-limit', '512', ...mount(id),
-      '-e', `FACTORY_AGENT=agent-${i + 1}`, ...access, IMAGE]);
+      '-e', `FACTORY_AGENT=${agents[i]}`, ...access, IMAGE]);
     const logs = spawn('docker', ['logs', '-f', name]);
-    const sink = fs.createWriteStream(path.join(out, `agent-${i + 1}.log`));
+    const sink = fs.createWriteStream(path.join(out, `${agents[i]}.log`));
     for (const stream of [logs.stdout, logs.stderr]) {
       stream.on('data', (chunk) => {
         sink.write(chunk);

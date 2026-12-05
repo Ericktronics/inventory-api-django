@@ -11,7 +11,7 @@ Talk to your team with the `bus` command:
 - `bus status` shows tasks and file locks. Run it before you start.
 - `bus post "<text>"` tells everyone what you are building. Post when you start, and before you
   change models, migrations, API shapes or dependencies.
-- `bus post --to agent-2 "<text>"` asks one peer. `bus wait 60` waits for a reply.
+- `bus post --to <peer name> "<text>"` asks one peer. `bus wait 60` waits for a reply.
 - `bus lock <files>` reserves files you will change through shell commands, such as generated
   migrations. Files you edit with the editing tools are locked for you automatically.
 - `bus inbox` and `bus log` show messages.

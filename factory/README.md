@@ -36,7 +36,7 @@ deliver: pr
 What you want built, in plain words.
 ```
 
-All three header lines are optional. `agents` is 1-4. `budget` is the US dollar ceiling for the
+All header lines are optional. `model` overrides the model in `config.json` for one run. `agents` is 1-4. `budget` is the US dollar ceiling for the
 whole run. If everything passes, `deliver: branch` creates the local branch and `deliver: pr` also
 pushes it and opens a pull request. Pull requests need the GitHub CLI (`gh auth login`) on the
 host, and are filled from `.github/pull_request_template.md`. Containers never get GitHub access.
@@ -69,8 +69,7 @@ belong together or must be ordered with `after`, which may only name earlier tas
    `bus reject`.
 5. A clean container reruns the gates and writes `factory/runs/<run id>/report.md`.
 
-Frontend, Bruno and end-to-end gates run only when `frontend/`, `bruno/` or `e2e/` has a
-`package.json`. `examples/fullstack.txt` is a request that creates all three. In a real run the
+The gates expect `backend/`, `frontend/`, `bruno/` and `e2e/`. `examples/fullstack.txt` is a request that creates all three. In a real run the
 final verification container has network access, so npm can install packages.
 
 Gates, model and limits are in `config.json`. Rebuild the image after changing anything under
