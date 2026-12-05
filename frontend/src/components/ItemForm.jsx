@@ -40,6 +40,17 @@ function toPayload(values) {
   };
 }
 
+// Checks the rules the browser cannot enforce here (the form is noValidate).
+// The API repeats them; this only saves a round trip. An empty price is left to the API.
+function clientErrors(values) {
+  const errors = {};
+  const price = values.price.trim();
+  if (price !== "" && !(Number(price) >= 0)) {
+    errors.price = ["Price must be 0 or more."];
+  }
+  return errors;
+}
+
 function messageOf(messages) {
   return [messages].flat().join(" ");
 }
@@ -71,6 +82,11 @@ export default function ItemForm({ initial = BLANK, categories, submitLabel, onS
     event.preventDefault();
     setErrors({});
     setFormError(null);
+    const local = clientErrors(values);
+    if (Object.keys(local).length > 0) {
+      setErrors(local);
+      return;
+    }
     setSubmitting(true);
     try {
       await onSave(toPayload(values));
@@ -153,8 +169,9 @@ export default function ItemForm({ initial = BLANK, categories, submitLabel, onS
       <label htmlFor="item-price">Price</label>
       <input
         id="item-price"
-        type="text"
-        inputMode="decimal"
+        type="number"
+        min={0}
+        step="0.01"
         required
         value={values.price}
         onChange={(e) => update("price", e.target.value)}

@@ -68,7 +68,7 @@ describe("ItemNewPage", () => {
     await user.type(await screen.findByLabelText("SKU"), "AB-1");
     await user.type(screen.getByLabelText("Name"), "Widget");
     await user.selectOptions(screen.getByLabelText("Category"), "1");
-    await user.type(screen.getByLabelText("Price"), "-1");
+    await user.type(screen.getByLabelText("Price"), "4.50");
     await user.click(screen.getByRole("button", { name: "Create item" }));
 
     expect(await screen.findByText("item with this sku already exists.")).toHaveAttribute(
@@ -80,6 +80,43 @@ describe("ItemNewPage", () => {
       screen.getByText("Ensure this value is greater than or equal to 0."),
     ).toHaveAttribute("id", "price-error");
     expect(screen.getByLabelText("Name")).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("rejects a negative price in the browser and never posts", async () => {
+    const user = userEvent.setup();
+    const fetchMock = renderApp("/items/new");
+
+    await user.type(await screen.findByLabelText("SKU"), "AB-1");
+    await user.type(screen.getByLabelText("Name"), "Widget");
+    await user.selectOptions(screen.getByLabelText("Category"), "1");
+    await user.type(screen.getByLabelText("Price"), "-1");
+    await user.click(screen.getByRole("button", { name: "Create item" }));
+
+    expect(await screen.findByText("Price must be 0 or more.")).toHaveAttribute(
+      "id",
+      "price-error",
+    );
+    expect(screen.getByLabelText("Price")).toHaveAttribute("min", "0");
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
+  });
+
+  it("loads every page of categories so the dropdown is not truncated", async () => {
+    const pageSizes = [];
+    const categoryPage = ({ params }) => {
+      pageSizes.push(params.get("page_size"));
+      const current = Number(params.get("page"));
+      const results = [{ id: current, name: `Cat ${current}` }];
+      return { count: 2, next: current < 2 ? "http://x/?page=2" : null, previous: null, results };
+    };
+    renderApp("/items/new", {
+      "GET /api/v1/categories/": categoryPage,
+      [`POST ${ITEMS_PATH}`]: () => makeItem({ id: 7 }),
+      ...detailRoutes(makeItem({ id: 7 })),
+    });
+
+    expect(await screen.findByRole("option", { name: "Cat 2" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Cat 1" })).toBeInTheDocument();
+    expect(pageSizes).toEqual(["100", "100"]);
   });
 
   it("shows a message for non-staff users and never requests categories or posts", async () => {
@@ -108,7 +145,7 @@ describe("ItemEditPage", () => {
 
     const name = await screen.findByLabelText("Name");
     expect(name).toHaveValue("Widget");
-    expect(screen.getByLabelText("Price")).toHaveValue("9.99");
+    expect(screen.getByLabelText("Price")).toHaveValue(9.99);
 
     await user.clear(name);
     await user.type(name, "Better widget");

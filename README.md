@@ -19,6 +19,25 @@ uv run python manage.py runserver
 - Interactive API docs: http://127.0.0.1:8000/api/docs/
 - Admin: http://127.0.0.1:8000/admin/
 
+### Frontend (React)
+
+Needs Node 24 and the backend running on port 8000. Open a second terminal:
+
+```bash
+cd frontend
+npm ci                  # installs exactly what package-lock.json says
+npm run dev             # http://127.0.0.1:5173, /api is proxied to the backend
+```
+
+Sign in with a user you created with `createsuperuser` (`seed_demo` creates no login
+accounts). Other suites and commands are in [docs/testing.md](docs/testing.md).
+
+### Bruno collection
+
+`bruno/collection/` is a generated Bruno collection. Open that folder in Bruno, choose the
+`local` environment, set `username` and `password` there, and run `auth/token_create` first.
+See [bruno/README.md](bruno/README.md).
+
 ## Try it
 
 ```bash
@@ -40,7 +59,9 @@ curl -H "$AUTH" "$BASE/movements/?supplier=1"
 
 | Method | Path | Who |
 |---|---|---|
-| POST | `auth/token/` | anyone (5 per minute) |
+| POST | `auth/token/` | anyone (5 per minute per IP) |
+| GET | `auth/me/` | signed in: username, `is_staff`, `can_record_movement` |
+| POST | `auth/logout/` | signed in: deletes the caller's token (signs out every device using it) |
 | GET | `categories/`, `items/`, `movements/`, `suppliers/` | signed in |
 | POST, PUT, PATCH, DELETE | `categories/`, `items/`, `suppliers/` | staff |
 | GET | `items/low-stock/`, `items/summary/` | signed in |
@@ -48,6 +69,19 @@ curl -H "$AUTH" "$BASE/movements/?supplier=1"
 
 Give a non-superuser that permission by adding them to the **Stock clerk** group
 (created by `seed_demo`) in the admin.
+
+Tokens never expire. Details on sign-in, roles and throttling are in
+[docs/authentication.md](docs/authentication.md).
+
+## Documentation
+
+| Document | Covers |
+|---|---|
+| [docs/architecture.md](docs/architecture.md) | components, request flow, stock ledger, dependency rules, frontend structure (Mermaid diagrams) |
+| [docs/authentication.md](docs/authentication.md) | token and session auth, roles, throttling, token lifetime, known limits, OAuth 2.0 option |
+| [docs/testing.md](docs/testing.md) | how to run backend, frontend, end-to-end and Bruno checks |
+| [docs/security.md](docs/security.md) | threats, controls, audit results, open risks |
+| [bruno/README.md](bruno/README.md) | generating and checking the Bruno collection |
 
 ## Apps
 
@@ -102,12 +136,16 @@ with real business rules get a service; adding layers everywhere is not a virtue
 
 ## Development
 
+Backend checks (run from the repository root):
+
 ```bash
 uv run python manage.py test
 uv run ruff check . && uv run ruff format --check .
 uv run python manage.py makemigrations --check --dry-run
 uv run python manage.py spectacular --validate --fail-on-warn --file /dev/null
 ```
+
+Frontend, end-to-end and Bruno checks are listed in [docs/testing.md](docs/testing.md).
 
 ## Not production-ready yet
 
