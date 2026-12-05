@@ -53,10 +53,35 @@ export function parseRequest(text) {
     throw new Error('model must be a Claude model id');
   }
   if (!(options.budgetUsd > 0)) throw new Error('budget must be a positive number of US dollars');
-  if (!['none', 'branch', 'pr'].includes(options.deliver)) {
-    throw new Error('deliver must be "none", "branch" or "pr"');
+  if (!['none', 'branch', 'pr', 'merge'].includes(options.deliver)) {
+    throw new Error('deliver must be "none", "branch", "pr" or "merge"');
   }
   return { ...options, request, ...(plan !== undefined && { tasks: parsePlan(plan) }) };
+}
+
+const git = (...args) => execFileSync('git', ['-C', root, ...args],
+  { encoding: 'utf8', maxBuffer: 200 * 1024 * 1024 });
+const publishes = (job) => ['pr', 'merge'].includes(job.deliver);
+
+// A run starts from HEAD, so a merging run must start from exactly what is already on main.
+// Anything else in HEAD would reach main without anyone having asked for it.
+function assertOnBase() {
+  git('fetch', '--quiet', 'origin', BASE_BRANCH);
+  if (git('branch', '--show-current').trim() !== BASE_BRANCH
+    || git('status', '--porcelain', '--untracked-files=no').trim()
+    || git('rev-parse', 'HEAD') !== git('rev-parse', `origin/${BASE_BRANCH}`)) {
+    throw new Error(
+      `deliver: merge needs a clean "${BASE_BRANCH}" checkout that matches origin/${BASE_BRANCH}`);
+  }
+}
+
+// Merges exactly the commit that passed the gates, then brings the checkout up to date.
+function merge(id, url) {
+  const head = git('rev-parse', `factory/${id}`).trim();
+  execFileSync('gh', ['pr', 'merge', url, '--merge', '--admin', '--match-head-commit', head],
+    { cwd: root, stdio: 'inherit' });
+  git('pull', '--quiet', '--ff-only', 'origin', BASE_BRANCH);
+  console.log(`merged into ${BASE_BRANCH}: ${url}`);
 }
 
 function build() {
@@ -74,14 +99,14 @@ function assertRunId(id) {
 }
 
 async function run(file, { fake = false } = {}) {
-  if (!file) throw new Error('usage: run <request.txt> [--fake]');
   const job = parseRequest(fs.readFileSync(file, 'utf8'));
   const envFile = path.join(here, '.env');
   if (fs.existsSync(envFile)) process.loadEnvFile(envFile);
   const auth = AUTH.filter((name) => process.env[name]);
   if (!fake && !auth.length) throw new Error(`set ${AUTH.join(' or ')} in factory/.env`);
   // Find a missing GitHub login now, not after the run has been paid for.
-  if (!fake && job.deliver === 'pr') execFileSync('gh', ['auth', 'status'], { stdio: 'ignore' });
+  if (!fake && publishes(job)) execFileSync('gh', ['auth', 'status'], { stdio: 'ignore' });
+  if (!fake && job.deliver === 'merge') assertOnBase();
 
   const id = new Date().toISOString().replace(/\D/g, '').slice(0, 14);
   const out = runDir(id);
@@ -142,10 +167,27 @@ async function run(file, { fake = false } = {}) {
   fs.writeFileSync(reportFile, report.stdout + report.stderr);
   console.log(`\n${report.stdout.split('\n')[0]}\nreport: ${path.relative(root, reportFile)}`);
   // A rehearsal with the fake agent must never publish anything.
-  if (job.deliver === 'pr' && report.status === 0 && !fake) openPr(id);
-  else if (job.deliver === 'branch' && report.status === 0) collect(id);
+  if (publishes(job) && report.status === 0 && !fake) {
+    const url = openPr(id);
+    if (job.deliver === 'merge') merge(id, url);
+  } else if (job.deliver === 'branch' && report.status === 0) collect(id);
   else console.log(`bring the code over with: node factory/factory.mjs collect ${id}`);
   return report.status;
+}
+
+// Runs requests one after another, each starting from what the one before merged. Every file is
+// checked first, and the chain stops at the first run that fails.
+async function chain(files, flags) {
+  if (!files.length) throw new Error('usage: run <request.txt> [more.txt ...] [--fake]');
+  const jobs = files.map((file) => parseRequest(fs.readFileSync(file, 'utf8')));
+  if (jobs.slice(0, -1).some((job) => job.deliver !== 'merge')) {
+    throw new Error('to run several requests, all but the last need "deliver: merge"');
+  }
+  for (const file of files) {
+    const status = await run(file, flags);
+    if (status !== 0) return status;
+  }
+  return 0;
 }
 
 // Copies the integration branch into a new local branch. Nothing is pushed or merged.
@@ -156,7 +198,6 @@ function collect(id) {
     { encoding: 'buffer' });
   fs.mkdirSync(runDir(id), { recursive: true });
   fs.writeFileSync(bundle, data);
-  const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' });
   git('fetch', '--quiet', bundle, 'integration');
   if (ATTRIBUTION.test(git('log', '--format=%B', 'HEAD..FETCH_HEAD'))) {
     throw new Error('refusing to create the branch: a commit has a Co-Authored-By or attribution line');
@@ -174,8 +215,6 @@ function openPr(id) {
   if (!passed) throw new Error(`run ${id} has not finished successfully, so no pull request`);
 
   const branch = `factory/${id}`;
-  const git = (...args) => execFileSync('git', ['-C', root, ...args],
-    { encoding: 'utf8', maxBuffer: 200 * 1024 * 1024 });
   if (!git('branch', '--list', branch).trim()) collect(id);
   git('fetch', '--quiet', 'origin', BASE_BRANCH);
   const changes = git('log', '-p', '--format=%B', `origin/${BASE_BRANCH}..${branch}`);
@@ -190,8 +229,11 @@ function openPr(id) {
   fs.writeFileSync(bodyFile, body);
 
   git('push', '--quiet', 'origin', `refs/heads/${branch}:refs/heads/${branch}`);
-  execFileSync('gh', ['pr', 'create', '--base', BASE_BRANCH, '--head', branch,
-    '--title', title, '--body-file', bodyFile], { cwd: root, stdio: 'inherit' });
+  const url = execFileSync('gh', ['pr', 'create', '--base', BASE_BRANCH, '--head', branch,
+    '--title', title, '--body-file', bodyFile],
+  { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim();
+  console.log(url);
+  return url;
 }
 
 function status(id) {
@@ -225,10 +267,11 @@ async function watch(flags) {
 if (process.argv[1] === import.meta.filename) {
   const { values, positionals } = parseArgs(
     { allowPositionals: true, options: { fake: { type: 'boolean' } } });
-  const [name, argument] = positionals;
+  const [name, ...rest] = positionals;
+  const [argument] = rest;
   const commands = {
     build,
-    run: async () => { process.exitCode = await run(argument, values); },
+    run: async () => { process.exitCode = await chain(rest, values); },
     watch: () => watch(values),
     status: () => status(argument),
     collect: () => collect(argument),

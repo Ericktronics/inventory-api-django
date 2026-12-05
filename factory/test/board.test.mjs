@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import { renderPr } from '../lib/pr.mjs';
+import { runGates } from '../agent/bus.mjs';
 import { parseRequest } from '../factory.mjs';
 import { ATTRIBUTION } from '../lib/attribution.mjs';
 import {
@@ -103,6 +107,25 @@ test('the pull request template is filled from the board without mentions', () =
   assert.match(body, /\*\*A\*\* \(`a`\): costs \$1 & \$&/);
   assert.doesNotMatch(body, /@testing|factory:summary|What does this change/);
   assert.match(body, /Reviewer checklist/);
+});
+
+test('a request may ask for its result to be merged', () => {
+  assert.equal(parseRequest('deliver: merge\n\nx').deliver, 'merge');
+  assert.throws(() => parseRequest('deliver: push\n\nx'), /deliver/);
+});
+
+test('gates run at the repository root from any subdirectory', () => {
+  const repo = mkdtempSync(join(tmpdir(), 'factory-gates-'));
+  execFileSync('git', ['init', '--quiet', repo]);
+  mkdirSync(join(repo, 'nested'));
+  const before = process.cwd();
+  process.chdir(join(repo, 'nested'));
+  try {
+    assert.equal(runGates(['test -d nested']), null);
+  } finally {
+    process.chdir(before);
+    rmSync(repo, { recursive: true });
+  }
 });
 
 test('a request may choose its model', () => {

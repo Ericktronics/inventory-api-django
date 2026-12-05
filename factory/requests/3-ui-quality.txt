@@ -1,6 +1,6 @@
 agents: 2
 budget: 20
-deliver: pr
+deliver: merge
 model: claude-sonnet-5-5
 
 Give the frontend a deliberate, professional interface and bring the repository to the standard
