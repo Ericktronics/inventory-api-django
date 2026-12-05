@@ -39,6 +39,7 @@ describe("SuppliersPage", () => {
 
   it("retires a supplier by sending is_active false as JSON", async () => {
     const user = userEvent.setup();
+    vi.spyOn(window, "confirm").mockReturnValue(true);
     const fetchMock = stubFetch((path, init) => {
       if (init?.method === "PATCH") return jsonResponse({ ...SUPPLIERS[0], is_active: false });
       return listResponse();

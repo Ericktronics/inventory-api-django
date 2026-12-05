@@ -58,7 +58,7 @@ button[type="submit"],
   border-color: var(--color-accent);
   color: #ffffff;
 }
-button[type="submit"]:hover:not(:disabled) { background: #194d3c; border-color: #194d3c; }
+button[type="submit"]:hover:not(:disabled) { filter: brightness(0.85); }
 button[type="submit"]:disabled { background: var(--color-muted); border-color: var(--color-muted); color: #ffffff; }
 .button-danger,
 button.danger {

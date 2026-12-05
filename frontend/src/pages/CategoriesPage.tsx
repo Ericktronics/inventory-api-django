@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ApiError } from "../api/client.ts";
 import { useAuth } from "../auth/AuthContext.tsx";
 import { createResource, deleteResource, listResource, updateResource } from "../api/resources.ts";
+import EmptyState from "../components/EmptyState.tsx";
 import ErrorMessage, { toDisplayable, type DisplayableError } from "../components/ErrorMessage.tsx";
 import Loading from "../components/Loading.tsx";
 import Pagination from "../components/Pagination.tsx";
@@ -98,10 +99,12 @@ export default function CategoriesPage() {
 
   return (
     <section>
-      <h1>Categories</h1>
+      <header className="page-header">
+        <h1>Categories</h1>
+      </header>
       <div className="toolbar">
         <label>
-          Search{" "}
+          Search
           <input
             type="search"
             value={search}
@@ -109,7 +112,7 @@ export default function CategoriesPage() {
           />
         </label>
         <label>
-          Sort by{" "}
+          Sort by
           <select value={ordering} onChange={changeFilter(setOrdering)}>
             {ORDERING_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -119,7 +122,7 @@ export default function CategoriesPage() {
           </select>
         </label>
         {isStaff && (
-          <button type="button" onClick={() => openPanel("new")}>
+          <button type="button" className="toolbar-action" onClick={() => openPanel("new")}>
             New category
           </button>
         )}
@@ -143,12 +146,13 @@ export default function CategoriesPage() {
 
       {!loading && !error && (
         <>
+          <div className="table-wrap">
           <table>
             <thead>
               <tr>
                 <th scope="col">Name</th>
                 <th scope="col">Description</th>
-                <th scope="col">Items</th>
+                <th scope="col" className="num">Items</th>
                 {isStaff && <th scope="col">Actions</th>}
               </tr>
             </thead>
@@ -157,13 +161,13 @@ export default function CategoriesPage() {
                 <tr key={category.id}>
                   <td>{category.name}</td>
                   <td>{category.description}</td>
-                  <td>{category.item_count}</td>
+                  <td className="num">{category.item_count}</td>
                   {isStaff && (
                     <td>
                       <button type="button" onClick={() => openPanel(category)}>
                         Edit
                       </button>{" "}
-                      <button type="button" onClick={() => remove(category)}>
+                      <button type="button" className="danger" onClick={() => remove(category)}>
                         Delete
                       </button>
                     </td>
@@ -172,7 +176,8 @@ export default function CategoriesPage() {
               ))}
             </tbody>
           </table>
-          {rows.length === 0 && <p>No categories found.</p>}
+          </div>
+          {rows.length === 0 && <EmptyState title="No categories found." />}
           <Pagination page={page} count={data?.count ?? 0} onPageChange={setPage} />
         </>
       )}
