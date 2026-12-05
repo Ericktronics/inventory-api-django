@@ -4,18 +4,19 @@ Drop a plain text request into `factory/inbox/`. Several Claude Code agents, eac
 container, plan it, build it, review each other's work and merge it into one branch.
 Every agent is a senior engineer who covers backend, frontend, DevOps and QA.
 
-Requires Docker and Node 22 or newer on the host. The image uses Node 24.
+Requires Docker and Node 24 or newer on the host, which runs the TypeScript sources directly. The
+image uses Node 24. To check a change to the factory: `cd factory && npm ci && npm test`.
 
 ## Use
 
 ```bash
-node factory/factory.mjs build
+node factory/factory.ts build
 cp factory/.env.example factory/.env      # add an API key or OAuth token
-node factory/factory.mjs watch            # then copy a .txt file into factory/inbox/
+node factory/factory.ts watch            # then copy a .txt file into factory/inbox/
 # or run one file directly:
-node factory/factory.mjs run factory/examples/request.txt
+node factory/factory.ts run factory/examples/request.txt
 # or several in order, each starting from what the one before merged:
-node factory/factory.mjs run first.txt second.txt
+node factory/factory.ts run first.txt second.txt
 ```
 
 Add `--fake` to `run` or `watch` to rehearse the whole flow with a scripted stand-in for
@@ -86,7 +87,7 @@ The gates expect `backend/`, `frontend/`, `bruno/` and `e2e/`. `examples/fullsta
 final verification container has network access, so npm can install packages.
 
 Gates, model and limits are in `config.json`. Rebuild the image after changing anything under
-`factory/` except `factory.mjs`. Rebuild also after changing `pyproject.toml` or `uv.lock`.
+`factory/` except `factory.ts`. Rebuild also after changing `pyproject.toml` or `uv.lock`.
 
 ## How agents talk
 

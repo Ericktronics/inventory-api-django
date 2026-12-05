@@ -2,3 +2,4 @@
 runs/
 inbox/*
 !inbox/.gitkeep
+node_modules/
