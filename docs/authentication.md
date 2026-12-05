@@ -59,9 +59,9 @@ curl -X POST -H "Authorization: Token $TOKEN" $BASE/auth/logout/
 ```
 
 Because a user has only one token, this signs out **every device** that holds that token. A
-new `auth/token/` call issues a new key. Session logins are not affected by this endpoint:
-a caller signed in with a session gets 204 and no token is deleted. After logout, the old key
-returns 401. Anonymous calls get 401.
+new `auth/token/` call issues a new key. The endpoint deletes the user's token even when the
+caller signed in with a session. Django sessions are not ended and other sessions stay valid.
+After logout, the old key returns 401. Anonymous calls get 401.
 
 ## Roles
 
