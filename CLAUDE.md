@@ -34,6 +34,18 @@ uv run python manage.py test catalog.tests.test_services.RecordMovementTests.tes
 
 Tests need `DJANGO_SECRET_KEY` and `DJANGO_DEBUG=true` (both come from `.env`). With debug off, `SECURE_SSL_REDIRECT` is on and most API tests fail.
 
+Other suites (Node 24; run `npm ci` first, never `npm install`). Details in `docs/testing.md`:
+
+```bash
+cd frontend && npm run lint && npm test && npm run build   # React app: ESLint, Vitest, Vite build
+cd frontend && npm run dev                                 # manual only: dev server, proxies /api to :8000
+cd e2e && npm test                                         # Playwright; starts its own backend (:8765) and frontend (:5273) on a temp DB
+cd bruno && npm run check && npm test                      # collection matches the OpenAPI schema; generator tests
+cd bruno && npm run generate                               # regenerate collection/ after an API change (never hand-edit)
+```
+
+The e2e suite needs Chromium once: `cd e2e && npx playwright install chromium`.
+
 ## Software factory
 
 When asked to send work to the factory, plan it in this session and write a request file with a `--- plan ---` section (format in `factory/README.md`) to `factory/inbox/`. Factory agents run on a small model, so make each task description explicit. Starting a live run uses the user's plan limits: ask first.
@@ -84,3 +96,12 @@ SQLite ignores `select_for_update()`. Concurrency safety here comes from `transa
 - Declare `is_active` on serializers as `common.serializers.ActiveFlagField`. Plain DRF booleans turn a form-encoded create that omits the field into `False`. A form-encoded `PUT` that omits it still sets `False`.
 - Keep list endpoints free of N+1 queries (`select_related` / `annotate`); tests assert query counts.
 - API tests extend `common.testing.BaseAPITestCase`, which clears the cache because throttle counters live there.
+
+### Frontend, end-to-end and Bruno
+
+- `frontend/` is a React SPA (Vite, React Router). It talks only to `/api/v1/` and keeps the token in `sessionStorage` (`src/auth/tokenStorage.js`, the only module that touches it). The UI mirrors backend permissions for display; the backend enforces them. Never use `dangerouslySetInnerHTML`.
+- `e2e/` is Playwright. It runs the backend and frontend on a temporary SQLite database that is removed afterwards. It never reads `.env` or `db.sqlite3`.
+- `bruno/collection/` is generated from the Django OpenAPI schema by `bruno/generate.mjs`. Change the API, then run `npm run generate`; `npm run check` fails when the committed files are stale.
+- JavaScript only in these three directories (no TypeScript). ES modules, Node 24. Each directory with a `package.json` commits its `package-lock.json` and has a `.gitignore` for `node_modules` and build output.
+- Auth endpoints: `auth/token/` (login, throttled 5/min per IP), `auth/me/`, `auth/logout/` (deletes the caller's token). Tokens do not expire. See `docs/authentication.md`.
+- Architecture, request flow and frontend structure: `docs/architecture.md`.
