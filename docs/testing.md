@@ -6,7 +6,7 @@ the foreground, except `npm run dev` and `runserver`, which are for manual use o
 
 | Suite | Directory | Tests | Needs |
 |---|---|---|---|
-| Backend | repository root | Django test runner, 54 tests | Python 3.13, `uv`, `.env` |
+| Backend | `backend/` | Django test runner, 54 tests | Python 3.13, `uv`, `.env` |
 | Frontend | `frontend/` | Vitest and Testing Library, 49 tests, plus ESLint and a build | Node 24 |
 | End-to-end | `e2e/` | Playwright, 7 browser and API tests on a temporary database | Node 24, `uv`, Chromium |
 | Bruno | `bruno/` | generator unit tests (`node --test`) and a collection freshness check | Node 24, `uv`, `.env` |
@@ -14,6 +14,7 @@ the foreground, except `npm run dev` and `runserver`, which are for manual use o
 ## Prerequisites
 
 ```bash
+cd backend
 uv sync                          # backend dependencies from uv.lock
 cp .env.example .env             # then set DJANGO_SECRET_KEY (never commit .env)
 export UV_ENV_FILE=.env          # makes `uv run` load .env
@@ -24,9 +25,10 @@ Tests need `DJANGO_SECRET_KEY` and `DJANGO_DEBUG=true`. Both come from `.env`. W
 
 ## Backend
 
-Run from the repository root.
+Run from `backend/` (`cd backend`).
 
 ```bash
+cd backend
 uv run python manage.py test                                  # all 54 tests
 uv run python manage.py test suppliers                        # one app
 uv run python manage.py test catalog.tests.test_services.RecordMovementTests
@@ -110,10 +112,10 @@ npm run generate  # rewrites collection/ — only after an API change, then comm
 Run every suite that your change touches. For a change that touches the API, run all four.
 
 ```bash
-uv run python manage.py test
-uv run ruff check . && uv run ruff format --check .
-uv run python manage.py makemigrations --check --dry-run
-uv run python manage.py spectacular --validate --fail-on-warn --file /dev/null
+(cd backend && uv run python manage.py test)
+(cd backend && uv run ruff check . && uv run ruff format --check .)
+(cd backend && uv run python manage.py makemigrations --check --dry-run)
+(cd backend && uv run python manage.py spectacular --validate --fail-on-warn --file /dev/null)
 (cd frontend && npm run lint && npm test && npm run build)
 (cd bruno && npm run check && npm test)
 (cd e2e && npm test)

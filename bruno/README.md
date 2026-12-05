@@ -8,7 +8,7 @@ OpenAPI schema by `generate.mjs`.
 ```bash
 cd bruno
 npm install
-npm run generate   # rewrites collection/ from the schema (needs the Python environment)
+npm run generate   # rewrites collection/ from the schema (needs the Python environment in `backend/`, and `backend/.env`)
 npm run check      # exits 1 if collection/ differs from what the schema produces
 npm test           # unit tests for the generator
 ```

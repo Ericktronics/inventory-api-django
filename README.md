@@ -7,6 +7,7 @@ the supplier the goods came from.
 ## Quick start
 
 ```bash
+cd backend
 uv sync
 cp .env.example .env            # then set DJANGO_SECRET_KEY
 export UV_ENV_FILE=.env         # makes `uv run` load .env
@@ -18,6 +19,9 @@ uv run python manage.py runserver
 
 - Interactive API docs: http://127.0.0.1:8000/api/docs/
 - Admin: http://127.0.0.1:8000/admin/
+
+> **Existing checkouts:** the Django project moved into `backend/`. Move your local `.env` and
+> `db.sqlite3` there (`mv .env db.sqlite3 backend/`) and run all `uv` commands from `backend/`.
 
 ### Frontend (React)
 
@@ -87,12 +91,12 @@ Tokens never expire. Details on sign-in, roles and throttling are in
 
 | App | Owns | May import |
 |---|---|---|
-| `catalog/` | categories, items, stock ledger | `suppliers`, `common` |
-| `suppliers/` | suppliers | `common` |
-| `common/` | shared base model, permission, serializer field, filter, pagination, test helpers (not a Django app) | no app |
+| `backend/catalog/` | categories, items, stock ledger | `suppliers`, `common` |
+| `backend/suppliers/` | suppliers | `common` |
+| `backend/common/` | shared base model, permission, serializer field, filter, pagination, test helpers (not a Django app) | no app |
 
 Dependencies point one way, so apps never import each other in a circle.
-`config/api_urls.py` joins each app's router into `/api/v1/`.
+`backend/config/api_urls.py` joins each app's router into `/api/v1/`.
 
 ## Architecture
 
@@ -110,17 +114,17 @@ with real business rules get a service; adding layers everywhere is not a virtue
 
 | # | File | What to learn |
 |---|---|---|
-| 1 | `catalog/models.py`, `common/models.py` | abstract models, constraints, indexes, custom QuerySets |
-| 2 | `catalog/services.py` | transactions, row locking, keyword-only arguments |
-| 3 | `catalog/exceptions.py` | domain errors that are independent of HTTP |
-| 4 | `catalog/api/serializers.py` | input vs output serializers, validation order |
-| 5 | `catalog/api/views.py` | viewsets, custom actions, N+1, aggregation |
-| 6 | `catalog/api/permissions.py`, `common/permissions.py` | authentication vs authorisation |
-| 7 | `catalog/api/filters.py`, `common/filters.py` | filtering, search, stable pagination |
-| 8 | `catalog/api/exception_handler.py` | consistent error responses |
-| 9 | `config/settings.py`, `config/env.py` | secure defaults, environment config |
-| 10 | `catalog/tests/` | testing rules, contract and query counts |
-| 11 | `suppliers/`, `common/` | a second app, dependency direction, shared code |
+| 1 | `backend/catalog/models.py`, `backend/common/models.py` | abstract models, constraints, indexes, custom QuerySets |
+| 2 | `backend/catalog/services.py` | transactions, row locking, keyword-only arguments |
+| 3 | `backend/catalog/exceptions.py` | domain errors that are independent of HTTP |
+| 4 | `backend/catalog/api/serializers.py` | input vs output serializers, validation order |
+| 5 | `backend/catalog/api/views.py` | viewsets, custom actions, N+1, aggregation |
+| 6 | `backend/catalog/api/permissions.py`, `backend/common/permissions.py` | authentication vs authorisation |
+| 7 | `backend/catalog/api/filters.py`, `backend/common/filters.py` | filtering, search, stable pagination |
+| 8 | `backend/catalog/api/exception_handler.py` | consistent error responses |
+| 9 | `backend/config/settings.py`, `backend/config/env.py` | secure defaults, environment config |
+| 10 | `backend/catalog/tests/` | testing rules, contract and query counts |
+| 11 | `backend/suppliers/`, `backend/common/` | a second app, dependency direction, shared code |
 
 ## Key design decisions
 
@@ -136,9 +140,10 @@ with real business rules get a service; adding layers everywhere is not a virtue
 
 ## Development
 
-Backend checks (run from the repository root):
+Backend checks (run from `backend/`):
 
 ```bash
+cd backend
 uv run python manage.py test
 uv run ruff check . && uv run ruff format --check .
 uv run python manage.py makemigrations --check --dry-run

@@ -2,7 +2,6 @@
 name = "inventory-api-django"
 version = "0.1.0"
 description = "Inventory and stock-ledger REST API built with Django REST Framework"
-readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "django>=6.1.4",

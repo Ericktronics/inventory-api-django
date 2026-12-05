@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, '..');
+const backendDir = join(repoRoot, 'backend');
 const collectionDir = join(here, 'collection');
 
 const API_PREFIX = '/api/v1/';
@@ -22,10 +23,10 @@ export function fetchSchema() {
   try {
     const file = join(dir, 'schema.json');
     const env = { ...process.env };
-    const envFile = join(repoRoot, '.env');
+    const envFile = join(backendDir, '.env');
     if (!env.UV_ENV_FILE && existsSync(envFile)) env.UV_ENV_FILE = envFile;
-    execFileSync('uv', ['run', 'python', '../manage.py', 'spectacular', '--format', 'openapi-json', '--file', file], {
-      cwd: here,
+    execFileSync('uv', ['run', 'python', 'manage.py', 'spectacular', '--format', 'openapi-json', '--file', file], {
+      cwd: backendDir,
       env,
       stdio: ['ignore', 'ignore', 'pipe'],
     });

@@ -12,7 +12,7 @@ flowchart LR
     Bruno["Bruno collection<br/>bruno/collection/"] -- "HTTP" --> API
     E2E["Playwright tests<br/>e2e/"] -- "drives" --> Browser
     E2E -- "temp DB" --> API
-    subgraph Backend["Django + DRF (repository root)"]
+    subgraph Backend["Django + DRF (backend/)"]
         API["/api/v1/ REST API"]
         Admin["/admin/"]
     end
@@ -23,10 +23,10 @@ flowchart LR
 
 | Component | Location | Role |
 |---|---|---|
-| Django project | `config/` | settings, root URLs, `/api/v1/` router |
-| `catalog` app | `catalog/` | categories, items, stock ledger |
-| `suppliers` app | `suppliers/` | suppliers |
-| `common` package | `common/` | shared base model, permissions, pagination, filters, test helpers (not a Django app) |
+| Django project | `backend/config/` | settings, root URLs, `/api/v1/` router |
+| `catalog` app | `backend/catalog/` | categories, items, stock ledger |
+| `suppliers` app | `backend/suppliers/` | suppliers |
+| `common` package | `backend/common/` | shared base model, permissions, pagination, filters, test helpers (not a Django app) |
 | React SPA | `frontend/` | staff and clerk UI, talks only to the REST API |
 | Bruno collection | `bruno/` | API client collection, generated from the OpenAPI schema |
 | End-to-end suite | `e2e/` | Playwright tests against a temporary database |
@@ -38,12 +38,12 @@ Dependencies point one way. A module may import only what its row in this table 
 
 | Package | Owns | May import |
 |---|---|---|
-| `catalog/` | categories, items, stock ledger | `suppliers`, `common` |
-| `suppliers/` | suppliers | `common` |
-| `common/` | shared code | no app |
+| `backend/catalog/` | categories, items, stock ledger | `suppliers`, `common` |
+| `backend/suppliers/` | suppliers | `common` |
+| `backend/common/` | shared code | no app |
 
-Code needed by both apps goes in `common/`. Each app's `api/urls.py` only registers viewsets
-on a `SimpleRouter`; `config/api_urls.py` merges them into one `DefaultRouter` mounted at
+Code needed by both apps goes in `backend/common/`. Each app's `api/urls.py` only registers viewsets
+on a `SimpleRouter`; `backend/config/api_urls.py` merges them into one `DefaultRouter` mounted at
 `/api/v1/`. A new app must be added to the loop in that file.
 
 ## Request flow
@@ -65,8 +65,8 @@ flowchart LR
 - **Serializers** check the shape and types of input and format output.
 - **Services** hold business rules and the transaction. Only operations with real rules get a
   service. Plain CRUD goes straight from view to model.
-- **Domain exceptions** (`catalog/exceptions.py`) know nothing about HTTP.
-  `catalog/api/exception_handler.py` maps them: `StockConflict` subclasses become 409, other
+- **Domain exceptions** (`backend/catalog/exceptions.py`) know nothing about HTTP.
+  `backend/catalog/api/exception_handler.py` maps them: `StockConflict` subclasses become 409, other
   `DomainError`s become 400, `ProtectedError` becomes 409. All return `{"code", "detail"}`.
 
 ## Stock ledger
@@ -106,7 +106,7 @@ Rules in this design:
 - **Two layers of checks.** Serializers and services return readable errors; database
   constraints guarantee correctness even if application code is bypassed.
 - **Concurrency.** `select_for_update()` is ignored by SQLite. Safety on SQLite comes from
-  `transaction_mode: IMMEDIATE` in `config/settings.py`. On PostgreSQL, remove that option and
+  `transaction_mode: IMMEDIATE` in `backend/config/settings.py`. On PostgreSQL, remove that option and
   the row locks do the work. The test suite does not exercise the locks.
 
 ## API conventions
