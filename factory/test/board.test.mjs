@@ -78,6 +78,13 @@ test('attribution lines are detected in any commit message', () => {
   assert.doesNotMatch('fix: remove the co-authored-by handling', ATTRIBUTION);
 });
 
+test('every possible agent has its own safe name', () => {
+  const config = JSON.parse(readFileSync(new URL('../config.json', import.meta.url), 'utf8'));
+  assert.equal(new Set(config.agentNames).size, config.agentNames.length);
+  assert.ok(config.agentNames.length >= config.maxAgents);
+  for (const name of config.agentNames) assert.match(name, /^[a-z][a-z0-9-]*$/);
+});
+
 test('request files take optional headers', () => {
   const job = parseRequest('agents: 3\nbudget: 2\ndeliver: branch\n\nAdd a thing');
   assert.deepEqual(job, { agents: 3, budgetUsd: 2, deliver: 'branch', request: 'Add a thing' });
@@ -96,6 +103,11 @@ test('the pull request template is filled from the board without mentions', () =
   assert.match(body, /\*\*A\*\* \(`a`\): costs \$1 & \$&/);
   assert.doesNotMatch(body, /@testing|factory:summary|What does this change/);
   assert.match(body, /Reviewer checklist/);
+});
+
+test('a request may choose its model', () => {
+  assert.equal(parseRequest('model: claude-sonnet-5-5\n\nx').model, 'claude-sonnet-5-5');
+  assert.throws(() => parseRequest('model: --help\n\nx'), /model/);
 });
 
 test('a request file may carry its own plan', () => {

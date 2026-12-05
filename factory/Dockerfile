@@ -25,7 +25,10 @@ ENV FACTORY_DIR=/run/factory \
     DJANGO_DEBUG=true
 
 # Install Python and the project dependencies once, at build time.
-COPY --chown=engineer pyproject.toml uv.lock .python-version /home/engineer/deps/
+# The build command passes the directory that holds the Python project.
+ARG BACKEND_DIR=.
+COPY --chown=engineer ${BACKEND_DIR}/pyproject.toml ${BACKEND_DIR}/uv.lock ${BACKEND_DIR}/.python-version \
+  /home/engineer/deps/
 RUN mkdir -p /home/engineer/work && cd /home/engineer/deps && uv sync --frozen
 
 # Factory code is owned by root, so agents cannot rewrite their own gates or hooks.

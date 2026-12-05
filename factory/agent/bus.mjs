@@ -153,7 +153,7 @@ const commands = {
   inbox: () => unread(agent).map(format).join('\n') || 'no new messages',
   post(args) {
     const to = args[0] === '--to' ? args.splice(0, 2)[1] : 'all';
-    if (!args.length) throw new BusError('usage: bus post [--to agent-N] <text>');
+    if (!args.length) throw new BusError('usage: bus post [--to <peer name>] <text>');
     post(args.join(' '), to, to === 'all' ? 'update' : 'direct');
     return 'posted';
   },

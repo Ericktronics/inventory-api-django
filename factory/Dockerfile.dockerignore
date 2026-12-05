@@ -2,6 +2,9 @@
 !pyproject.toml
 !uv.lock
 !.python-version
+!backend/pyproject.toml
+!backend/uv.lock
+!backend/.python-version
 !factory/config.json
 !factory/lib
 !factory/agent
