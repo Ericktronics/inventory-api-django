@@ -13,11 +13,44 @@ is an entry in an append-only ledger, and receipts can name the supplier the goo
 | `e2e/` | Playwright browser tests on a temporary database, plus a screenshots script |
 | `bruno/` | Bruno collection generated from the OpenAPI schema |
 | `docs/` | Architecture, authentication, security and testing documents |
+| `docker/` | Image for running checks in Docker; with `compose.yaml` and the `Justfile` |
 
 Backend dependencies point one way: `catalog` may import `suppliers` and `common`; `suppliers`
 may import `common`; `common` imports no app.
 
 ## Quick start
+
+Needs [Docker](https://docs.docker.com/get-docker/) and [just](https://just.systems)
+(macOS: `brew install just`).
+
+```bash
+just up            # API and web app; creates and seeds a database on first start
+just superuser     # your login account (seed data creates none)
+```
+
+- Web app: http://127.0.0.1:5173
+- API docs: http://127.0.0.1:8000/api/docs/
+- Admin: http://127.0.0.1:8000/admin/
+
+Code changes reload without a rebuild. The database lives in a Docker volume, separate from
+`backend/db.sqlite3`. If a port is taken, start with `API_PORT=8001 WEB_PORT=5174 just up`.
+
+| Command | Does |
+|---|---|
+| `just` | list every command |
+| `just logs`, `just down` | follow the logs, stop the app (data is kept) |
+| `just manage <command>`, `just shell` | run a Django command, open a shell in the API container |
+| `just check` | run every suite that CI runs; `just test-backend` and friends run one |
+| `just generate`, `just format` | regenerate API types and the Bruno collection, apply formatting |
+| `just screenshots` | PNGs of every page in `e2e/screenshots/` |
+| `just factory <args>` | the software factory, which runs on the host (see `factory/README.md`) |
+| `just reset` | **delete** the Docker database and cached packages |
+
+This setup is for local development only: it runs Django in debug mode and publishes ports on
+`127.0.0.1`. It has been tried with Docker Desktop on macOS. On Linux, files written by
+`just generate` and `just format` are owned by root.
+
+## Running without Docker
 
 Needs Python 3.13 and [uv](https://docs.astral.sh/uv/) for the backend, Node 24 for the rest.
 
@@ -50,6 +83,8 @@ npm run dev             # http://127.0.0.1:5173, /api is proxied to the backend
 Sign in with the superuser you created.
 
 ## Checks
+
+With Docker, `just check` runs them all. Without it:
 
 Backend, from `backend/`:
 
