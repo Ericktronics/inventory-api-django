@@ -51,7 +51,7 @@ Run from `frontend/`.
 
 ```bash
 npm ci                # install exactly what package-lock.json says
-npm run lint          # eslint .
+npm run lint          # prettier --check, eslint, type check (npm run format fixes formatting)
 npm test              # vitest run: 49 tests in jsdom
 npm run build         # vite build into dist/ (git-ignored)
 npm run dev           # dev server with /api proxied to http://127.0.0.1:8000 (manual use)
@@ -68,7 +68,8 @@ Run from `e2e/`. The suite starts its own backend and frontend, so do not start 
 ```bash
 npm ci
 npx playwright install chromium   # one-time browser download
-npm test                          # playwright test
+npm test                          # prettier check, tsc, playwright test
+npm run screenshots               # manual: PNGs of every route at 1280px and 375px in e2e/screenshots/
 ```
 
 How it works (see `e2e/support.ts`, `e2e/playwright.config.ts` and `e2e/start-backend.ts`):
@@ -120,6 +121,8 @@ Run every suite that your change touches. For a change that touches the API, run
 (cd bruno && npm run check && npm test)
 (cd e2e && npm test)
 ```
+
+`.github/workflows/ci.yml` runs all of these on every pull request.
 
 Each directory with a `package.json` commits its `package-lock.json`. Install with `npm ci`,
 not `npm install`, so the lock file is not changed by accident.
