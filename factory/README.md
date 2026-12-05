@@ -24,19 +24,23 @@ request text and only retitles the README, so do not merge its result.
 |---|---|
 | `status <run id>` | tasks, file locks and recent messages of a run |
 | `collect <run id>` | create local branch `factory/<run id>` from the result |
+| `pr <run id>` | push that branch and open a pull request to `main` |
 
 ## Request file
 
 ```text
 agents: 2
 budget: 5
-deliver: branch
+deliver: pr
 
 What you want built, in plain words.
 ```
 
 All three header lines are optional. `agents` is 1-4. `budget` is the US dollar ceiling for the
-whole run. `deliver: branch` creates the local branch automatically if everything passes.
+whole run. If everything passes, `deliver: branch` creates the local branch and `deliver: pr` also
+pushes it and opens a pull request. Pull requests need the GitHub CLI (`gh auth login`) on the
+host, and are filled from `.github/pull_request_template.md`. Containers never get GitHub access.
+A `--fake` run never opens one.
 
 ### Planning ahead
 
@@ -90,5 +94,6 @@ Gates, model and limits are in `config.json`. Rebuild the image after changing a
   against a hostile agent. Read the diff before merging.
 - Commits carry no `Co-Authored-By` or AI attribution lines. A git hook strips them, and
   `submit`, `approve` and `collect` refuse any commit that still has one.
-- Nothing is pushed to GitHub and nothing is merged into your branches.
+- Only `deliver: pr` and the `pr` command push anything, and only the `factory/<run id>` branch.
+  Nothing is ever pushed or merged into `main`.
 - Volumes are kept after a run. Remove one with `docker volume rm factory-<run id>`.

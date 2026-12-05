@@ -38,6 +38,10 @@ Tests need `DJANGO_SECRET_KEY` and `DJANGO_DEBUG=true` (both come from `.env`). 
 
 When asked to send work to the factory, plan it in this session and write a request file with a `--- plan ---` section (format in `factory/README.md`) to `factory/inbox/`. Factory agents run on a small model, so make each task description explicit. Starting a live run uses the user's plan limits: ask first.
 
+## Pull requests
+
+Changes reach `main` through a pull request, never a direct push. Fill in `.github/pull_request_template.md`.
+
 ## Architecture
 
 ### Apps and dependency direction

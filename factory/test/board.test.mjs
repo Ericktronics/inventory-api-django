@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { renderPr } from '../lib/pr.mjs';
 import { parseRequest } from '../factory.mjs';
 import { ATTRIBUTION } from '../lib/attribution.mjs';
 import {
@@ -81,6 +83,19 @@ test('request files take optional headers', () => {
   assert.deepEqual(job, { agents: 3, budgetUsd: 2, deliver: 'branch', request: 'Add a thing' });
   assert.throws(() => parseRequest('agents: 99\n\nx'), /agents/);
   assert.throws(() => parseRequest('\n'), /no request/);
+});
+
+test('the pull request template is filled from the board without mentions', () => {
+  const template = readFileSync(new URL('../../.github/pull_request_template.md', import.meta.url), 'utf8');
+  const state = {
+    request: 'Add a thing\nwith @testing-library',
+    tasks: [{ id: 'a', title: 'A', summary: 'costs $1 & $&', state: 'done' }],
+  };
+  const { title, body } = renderPr(template, state, '20260101000000');
+  assert.equal(title, 'factory: Add a thing');
+  assert.match(body, /\*\*A\*\* \(`a`\): costs \$1 & \$&/);
+  assert.doesNotMatch(body, /@testing|factory:summary|What does this change/);
+  assert.match(body, /Reviewer checklist/);
 });
 
 test('a request file may carry its own plan', () => {

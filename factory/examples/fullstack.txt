@@ -1,6 +1,6 @@
 agents: 3
 budget: 30
-deliver: branch
+deliver: pr
 
 Turn this inventory API into a tested, documented full-stack app.
 The directory names and npm script names below are required, because the factory gates run them.
