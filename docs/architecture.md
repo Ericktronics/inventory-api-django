@@ -128,17 +128,17 @@ at `/api/docs/`.
 
 ```mermaid
 flowchart TD
-    main["main.jsx"] --> App["App.jsx<br/>routes"]
+    main["main.tsx"] --> App["App.tsx<br/>routes"]
     App --> Login["pages/LoginPage"]
     App --> PR["auth/ProtectedRoute"]
     PR --> Layout["components/Layout"]
     Layout --> Pages["pages/<br/>Items, ItemDetail, ItemNew, ItemEdit,<br/>LowStock, Categories, Suppliers"]
     Pages --> Comp["components/<br/>ItemTable, ItemForm, MovementForm,<br/>StaffOnly, Pagination, ..."]
-    Pages --> Hooks["hooks/useApi.js"]
-    Pages --> Res["api/resources.js, api/inventory.js"]
-    Login --> AC["auth/AuthContext.jsx"]
-    AC --> TS["auth/tokenStorage.js<br/>(sessionStorage)"]
-    Res --> Client["api/client.js<br/>apiFetch()"]
+    Pages --> Hooks["hooks/useApi.ts"]
+    Pages --> Res["api/resources.ts, api/inventory.ts"]
+    Login --> AC["auth/AuthContext.tsx"]
+    AC --> TS["auth/tokenStorage.ts<br/>(sessionStorage)"]
+    Res --> Client["api/client.ts<br/>apiFetch()"]
     Hooks --> Client
     AC --> Client
     Client --> API["/api/v1/"]
@@ -146,11 +146,11 @@ flowchart TD
 
 | Path | Contents |
 |---|---|
-| `src/main.jsx`, `src/App.jsx` | entry point and route table |
+| `src/main.tsx`, `src/App.tsx` | entry point and route table |
 | `src/auth/` | `AuthContext` (sign-in state), `ProtectedRoute`, `tokenStorage` (the only module that touches `sessionStorage`) |
-| `src/api/` | `client.js` (`apiFetch`, `ApiError`, the single 401 event), `resources.js` and `inventory.js` (endpoint helpers) |
-| `src/hooks/` | `useApi.js` data-loading hook |
-| `src/pages/` | one component per route; most have a `*.test.jsx` next to them |
+| `src/api/` | `client.ts` (`apiFetch`, `ApiError`, the single 401 event), `resources.ts` and `inventory.ts` (endpoint helpers) |
+| `src/hooks/` | `useApi.ts` data-loading hook |
+| `src/pages/` | one component per route; most have a `*.test.tsx` next to them |
 | `src/components/` | shared UI; `StaffOnly` mirrors backend permissions for display only |
 | `src/test/` | Vitest setup and fetch stubs |
 
@@ -163,6 +163,6 @@ closed.
 
 ## Bruno collection
 
-`bruno/generate.mjs` runs `manage.py spectacular` and writes `bruno/collection/` from the
+`bruno/generate.ts` runs `manage.py spectacular` and writes `bruno/collection/` from the
 OpenAPI schema. The generated files are never edited by hand. `npm run check` fails when the
 committed collection differs from what the schema produces. See [bruno/README.md](../bruno/README.md).

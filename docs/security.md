@@ -16,21 +16,21 @@ every permission. The React app and the Bruno collection only mirror those rules
 | Threat | Control | Where it is tested |
 |---|---|---|
 | Anonymous access to data | `IsAuthenticated` is the default permission. Viewsets opt into `IsStaffOrReadOnly`. | `backend/catalog/tests/test_api.py`, `backend/suppliers/tests/test_api.py` |
-| A signed-in user changing catalog data | `IsStaffOrReadOnly` rejects writes from non-staff with 403. The UI hides write controls, but that is cosmetic. | `test_api.py` and `e2e/tests/viewer.spec.js` (viewer gets 403 from the API) |
+| A signed-in user changing catalog data | `IsStaffOrReadOnly` rejects writes from non-staff with 403. The UI hides write controls, but that is cosmetic. | `test_api.py` and `e2e/tests/viewer.spec.ts` (viewer gets 403 from the API) |
 | Recording stock without the right | `CanRecordMovement` checks the Django model permission `catalog.add_stockmovement`. | `test_api.py`, `test_auth.py` (`can_record_movement` flag) |
 | Password guessing | `LoginView` uses `ScopedRateThrottle` with the `login` scope (5/min). | `backend/catalog/tests/test_api.py::test_login_is_throttled` |
 | Abuse by anonymous or signed-in clients | Anonymous 100/hour, signed-in 2000/hour (`DEFAULT_THROTTLE_RATES`). Unchanged by this review. | Settings only |
 | Stock drift from concurrent writes | Stock changes go through `record_movement()`, which locks rows. SQLite uses `transaction_mode: IMMEDIATE`. | `backend/catalog/tests/test_services.py` (locks are not exercised) |
 | Editing history | Movements are append-only: no update or delete routes exist. | Route shape in `backend/catalog/api/views.py` |
-| Cross-site request forgery | The SPA sends a token header and `credentials: "omit"`, so no browser cookie rides along. | `frontend/src/api/client.test.js` |
-| Cross-origin reads | No CORS middleware is installed. The Vite dev server proxies `/api`, so the browser sees one origin. | `frontend/vite.config.js` |
+| Cross-site request forgery | The SPA sends a token header and `credentials: "omit"`, so no browser cookie rides along. | `frontend/src/api/client.test.ts` |
+| Cross-origin reads | No CORS middleware is installed. The Vite dev server proxies `/api`, so the browser sees one origin. | `frontend/vite.config.ts` |
 | Script injection (XSS) in the UI | React escapes all text. `dangerouslySetInnerHTML`, `innerHTML` and `eval` are not used anywhere (checked in this review). | Manual grep, see below |
-| Token theft from storage | Token lives in `sessionStorage` (cleared when the tab closes, not shared between tabs). Logout deletes the server-side token. A 401 clears it. | `frontend/src/api/client.test.js`, `frontend/src/auth/*` |
+| Token theft from storage | Token lives in `sessionStorage` (cleared when the tab closes, not shared between tabs). Logout deletes the server-side token. A 401 clears it. | `frontend/src/api/client.test.ts`, `frontend/src/auth/*` |
 | Secrets in git | `backend/.env`, `backend/db.sqlite3` and `node_modules/` are ignored. E2E passwords are random per run. Bruno's environment has empty `password` and `token` values. | `git ls-files` check in this review |
 | Clickjacking | `XFrameOptionsMiddleware` is enabled (Django default). | `backend/config/settings.py` |
 | HTTP downgrade (production) | With `DEBUG` off: `SECURE_SSL_REDIRECT`, secure session and CSRF cookies, and HSTS. | `backend/config/settings.py` |
-| Invalid input reaching the database | Serializers check types and ranges (price `>= 0`). The database has a `price >= 0` check constraint. The UI also rejects a negative price before sending. | `backend/catalog/tests/test_api.py`, `frontend/src/pages/ItemEditing.test.jsx` |
-| Truncated lists hiding data | Categories and active suppliers are fetched on every page, not only the first 100. | `frontend/src/pages/ItemEditing.test.jsx` (categories across two pages) |
+| Invalid input reaching the database | Serializers check types and ranges (price `>= 0`). The database has a `price >= 0` check constraint. The UI also rejects a negative price before sending. | `backend/catalog/tests/test_api.py`, `frontend/src/pages/ItemEditing.test.tsx` |
+| Truncated lists hiding data | Categories and active suppliers are fetched on every page, not only the first 100. | `frontend/src/pages/ItemEditing.test.tsx` (categories across two pages) |
 
 ## Authentication design
 
