@@ -1,11 +1,11 @@
 import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider } from "../auth/AuthContext.tsx";
-import LoginPage from "./LoginPage.jsx";
+import LoginPage from "./LoginPage.tsx";
 
-function jsonResponse(body, status = 200) {
+function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
     headers: { "Content-Type": "application/json" },
@@ -13,8 +13,8 @@ function jsonResponse(body, status = 200) {
 }
 
 // Answers the two endpoints the login flow uses; `tokenResponse` decides the outcome.
-function stubApi(tokenResponse) {
-  const fetchMock = vi.fn(async (path) => {
+function stubApi(tokenResponse: () => Response) {
+  const fetchMock = vi.fn<(path: string, init?: RequestInit) => Promise<Response>>(async (path) => {
     if (path === "/api/v1/auth/token/") return tokenResponse();
     if (path === "/api/v1/auth/me/") {
       return jsonResponse({ username: "ada", is_staff: true, can_record_movement: true });
@@ -23,6 +23,15 @@ function stubApi(tokenResponse) {
   });
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
+}
+
+// The first request to `path`, with its headers and JSON body. Fails the test if absent.
+function callTo(fetchMock: ReturnType<typeof stubApi>, path: string) {
+  const call = fetchMock.mock.calls.find(([called]) => called === path);
+  if (!call) throw new Error(`no request to ${path}`);
+  const init = call[1];
+  const body = typeof init?.body === "string" ? JSON.parse(init.body) : {};
+  return { headers: new Headers(init?.headers), body };
 }
 
 function renderLogin() {
@@ -38,7 +47,7 @@ function renderLogin() {
   );
 }
 
-async function submitCredentials(user, username = "ada", password = "pw") {
+async function submitCredentials(user: UserEvent, username = "ada", password = "pw") {
   await user.type(screen.getByLabelText("Username"), username);
   await user.type(screen.getByLabelText("Password"), password);
   await user.click(screen.getByRole("button", { name: "Sign in" }));
@@ -58,10 +67,10 @@ describe("LoginPage", () => {
 
     expect(await screen.findByText("Items page")).toBeInTheDocument();
     expect(sessionStorage.getItem("inventory.token")).toBe("secret-token");
-    const meCall = fetchMock.mock.calls.find(([path]) => path === "/api/v1/auth/me/");
-    expect(meCall[1].headers.Authorization).toBe("Token secret-token");
-    const tokenCall = fetchMock.mock.calls.find(([path]) => path === "/api/v1/auth/token/");
-    expect(JSON.parse(tokenCall[1].body)).toEqual({ username: "ada", password: "pw" });
+    const meCall = callTo(fetchMock, "/api/v1/auth/me/");
+    expect(meCall.headers.get("Authorization")).toBe("Token secret-token");
+    const tokenCall = callTo(fetchMock, "/api/v1/auth/token/");
+    expect(tokenCall.body).toEqual({ username: "ada", password: "pw" });
   });
 
   it("shows a clear message when sign-in is throttled (429)", async () => {

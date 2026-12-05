@@ -1,15 +1,15 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { listCategories, listItems } from "../api/inventory.ts";
 import { useAuth } from "../auth/AuthContext.tsx";
 import EmptyState from "../components/EmptyState.tsx";
-import ErrorMessage from "../components/ErrorMessage.tsx";
+import ErrorMessage, { toDisplayable } from "../components/ErrorMessage.tsx";
 import ItemTable from "../components/ItemTable.tsx";
 import Loading from "../components/Loading.tsx";
 import Pagination from "../components/Pagination.tsx";
 import useApi from "../hooks/useApi.ts";
 
-const FILTER_KEYS = ["search", "category", "is_active", "min_price", "max_price", "ordering"];
+const FILTER_KEYS = ["search", "category", "is_active", "min_price", "max_price", "ordering"] as const;
 
 const ORDERINGS = [
   { value: "name", label: "Name A–Z" },
@@ -21,16 +21,19 @@ const ORDERINGS = [
 ];
 
 // The URL is the source of truth for filters and page, so a link reproduces the view.
-function readParams(searchParams) {
-  const params = {};
-  for (const key of [...FILTER_KEYS, "page"]) {
+type FilterKey = (typeof FILTER_KEYS)[number];
+type Filters = Partial<Record<FilterKey | "page", string>>;
+
+function readParams(searchParams: URLSearchParams): Filters {
+  const params: Filters = {};
+  for (const key of [...FILTER_KEYS, "page"] as const) {
     const value = searchParams.get(key);
     if (value) params[key] = value;
   }
   return params;
 }
 
-function buildSearch(filters) {
+function buildSearch(filters: Filters) {
   const search = new URLSearchParams();
   for (const key of FILTER_KEYS) {
     if (filters[key]) search.set(key, filters[key]);
@@ -50,16 +53,16 @@ export default function ItemsPage() {
   // The form edits a draft and only writes to the URL on submit.
   const [draft, setDraft] = useState(() => readParams(searchParams));
 
-  function updateDraft(key, value) {
+  function updateDraft(key: FilterKey, value: string) {
     setDraft((previous) => ({ ...previous, [key]: value }));
   }
 
-  function applyFilters(event) {
+  function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSearchParams(buildSearch(draft));
   }
 
-  function goToPage(next) {
+  function goToPage(next: number) {
     const search = new URLSearchParams(searchParams);
     search.set("page", String(next));
     setSearchParams(search);
@@ -142,7 +145,7 @@ export default function ItemsPage() {
 
         <button type="submit">Apply</button>
       </form>
-      {categories.error && <ErrorMessage error={categories.error} />}
+      <ErrorMessage error={toDisplayable(categories.error)} />
 
       {items.data ? (
         items.data.results.length > 0 ? (
@@ -154,7 +157,7 @@ export default function ItemsPage() {
           <EmptyState title="No items match these filters." />
         )
       ) : items.error ? (
-        <ErrorMessage error={items.error} />
+        <ErrorMessage error={toDisplayable(items.error)} />
       ) : (
         <Loading label="Loading items…" />
       )}

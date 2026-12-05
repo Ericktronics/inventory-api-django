@@ -1,11 +1,22 @@
 import { useState } from "react";
+import { ApiError } from "../api/client.ts";
 import { useAuth } from "../auth/AuthContext.tsx";
 import { createResource, deleteResource, listResource, updateResource } from "../api/resources.ts";
-import ErrorMessage from "../components/ErrorMessage.tsx";
+import ErrorMessage, { toDisplayable, type DisplayableError } from "../components/ErrorMessage.tsx";
 import Loading from "../components/Loading.tsx";
 import Pagination from "../components/Pagination.tsx";
-import ResourceForm from "../components/ResourceForm.tsx";
+import ResourceForm, { type ResourceField, type ResourceValues } from "../components/ResourceForm.tsx";
 import useApi from "../hooks/useApi.ts";
+import type { ChangeEvent } from "react";
+
+import type { Category } from "../api/inventory.ts";
+
+interface Page<T> {
+  count: number;
+  results: T[];
+}
+
+type Panel = Category | "new" | null;
 
 const PATH = "/api/v1/categories/";
 const ORDERING_OPTIONS = [
@@ -14,11 +25,16 @@ const ORDERING_OPTIONS = [
   { value: "item_count", label: "Fewest items" },
   { value: "-item_count", label: "Most items" },
 ];
-const FIELDS = [
+const FIELDS: ResourceField[] = [
   { name: "name", label: "Name", required: true },
   { name: "description", label: "Description", type: "textarea" },
 ];
 const EMPTY_VALUES = { name: "", description: "" };
+
+const toValues = (category: Category): ResourceValues => ({
+  name: category.name,
+  description: category.description ?? "",
+});
 const PROTECTED_MESSAGE = "This category has items and cannot be deleted.";
 
 export default function CategoriesPage() {
@@ -28,30 +44,31 @@ export default function CategoriesPage() {
   const [ordering, setOrdering] = useState("name");
   const [page, setPage] = useState(1);
   // null: no form open; "new": create form; otherwise the category being edited.
-  const [panel, setPanel] = useState(null);
-  const [formError, setFormError] = useState(null);
-  const [actionError, setActionError] = useState(null);
+  const [panel, setPanel] = useState<Panel>(null);
+  const [formError, setFormError] = useState<unknown>(null);
+  const [actionError, setActionError] = useState<DisplayableError | null>(null);
 
   const { data, error, loading, reload } = useApi(
-    () => listResource(PATH, { search, ordering, page }),
+    () => listResource<Page<Category>>(PATH, { search, ordering, page }),
     [search, ordering, page],
   );
 
-  function changeFilter(setter) {
-    return (event) => {
+  function changeFilter(setter: (value: string) => void) {
+    return (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
       setter(event.target.value);
       setPage(1);
     };
   }
 
-  function openPanel(next) {
+  function openPanel(next: Panel) {
     setFormError(null);
     setActionError(null);
     setPanel(next);
   }
 
-  async function save(values) {
+  async function save(values: ResourceValues) {
     setFormError(null);
+    if (panel === null) return;
     try {
       if (panel === "new") await createResource(PATH, values);
       else await updateResource(PATH, panel.id, values);
@@ -62,14 +79,18 @@ export default function CategoriesPage() {
     }
   }
 
-  async function remove(category) {
+  async function remove(category: Category) {
     if (!window.confirm(`Delete category "${category.name}"?`)) return;
     setActionError(null);
     try {
       await deleteResource(PATH, category.id);
       reload();
     } catch (err) {
-      setActionError(err.code === "protected" ? { detail: PROTECTED_MESSAGE } : err);
+      setActionError(
+        err instanceof ApiError && err.code === "protected"
+          ? { detail: PROTECTED_MESSAGE }
+          : toDisplayable(err),
+      );
     }
   }
 
@@ -108,9 +129,9 @@ export default function CategoriesPage() {
         <ResourceForm
           key={panel === "new" ? "new" : panel.id}
           fields={FIELDS}
-          initialValues={panel === "new" ? EMPTY_VALUES : { ...EMPTY_VALUES, ...panel }}
+          initialValues={panel === "new" ? EMPTY_VALUES : toValues(panel)}
           submitLabel={panel === "new" ? "Create" : "Save"}
-          error={formError}
+          error={toDisplayable(formError)}
           onSubmit={save}
           onCancel={() => setPanel(null)}
         />
@@ -118,7 +139,7 @@ export default function CategoriesPage() {
 
       <ErrorMessage error={actionError} />
       {loading && <Loading />}
-      <ErrorMessage error={error} />
+      <ErrorMessage error={toDisplayable(error)} />
 
       {!loading && !error && (
         <>

@@ -8,21 +8,6 @@ export default tseslint.config(
   { ignores: ["dist", "coverage"] },
   js.configs.recommended,
   {
-    files: ["**/*.{js,jsx}"],
-    languageOptions: {
-      ecmaVersion: "latest",
-      sourceType: "module",
-      globals: { ...globals.browser, ...globals.node },
-      parserOptions: { ecmaFeatures: { jsx: true } },
-    },
-    // jsx-uses-vars marks JSX component imports as used; core no-unused-vars cannot.
-    plugins: { react, "react-hooks": reactHooks },
-    rules: {
-      "react/jsx-uses-vars": "error",
-      ...reactHooks.configs.recommended.rules,
-    },
-  },
-  {
     files: ["**/*.{ts,tsx}"],
     extends: [tseslint.configs.recommended],
     languageOptions: {

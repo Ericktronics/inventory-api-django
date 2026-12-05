@@ -1,6 +1,8 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { findCall } from "../test/fetchStub.ts";
+import type { StockMovement } from "../api/inventory.ts";
 import {
   CLERK_USER,
   jsonResponse,
@@ -14,7 +16,7 @@ const ITEM_PATH = "/api/v1/items/1/";
 const MOVEMENTS_PATH = "/api/v1/movements/";
 const RECORD_PATH = "/api/v1/items/1/movements/";
 
-function ledgerEntry(overrides = {}) {
+function ledgerEntry(overrides: Partial<StockMovement> = {}): StockMovement {
   return {
     id: 10,
     item: 1,
@@ -31,7 +33,7 @@ function ledgerEntry(overrides = {}) {
   };
 }
 
-function conflict(detail) {
+function conflict(detail: string) {
   return jsonResponse({ code: "insufficient_stock", detail }, 409);
 }
 
@@ -122,7 +124,7 @@ describe("ItemDetailPage", () => {
   it("records a receive with the chosen supplier and refreshes stock and ledger", async () => {
     const user = userEvent.setup();
     let stock = 5;
-    let ledgerEntries = [];
+    let ledgerEntries: StockMovement[] = [];
     const fetchMock = renderApp(
       "/items/1",
       {
@@ -151,8 +153,8 @@ describe("ItemDetailPage", () => {
     await waitFor(() => expect(screen.getByText("8", { selector: "dd" })).toBeInTheDocument());
     expect(within(await screen.findByRole("table")).getByText("Acme")).toBeInTheDocument();
 
-    const post = fetchMock.mock.calls.find(([, init]) => init?.method === "POST");
-    expect(JSON.parse(post[1].body)).toEqual({
+    const post = findCall(fetchMock, "POST");
+    expect(post.body).toEqual({
       kind: "receive",
       quantity: 3,
       note: "",

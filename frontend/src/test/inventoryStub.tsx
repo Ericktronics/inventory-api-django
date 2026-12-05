@@ -2,13 +2,13 @@ import { render } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { vi } from "vitest";
 import { setToken } from "../auth/tokenStorage.ts";
-import App from "../App.jsx";
+import App from "../App.tsx";
 import type { CurrentUser } from "../auth/AuthContext.tsx";
 import type { Item } from "../api/inventory.ts";
 
 interface RouteRequest {
   params: URLSearchParams;
-  body: unknown;
+  body: Record<string, unknown>;
 }
 type Routes = Record<string, (request: RouteRequest) => unknown>;
 
@@ -56,7 +56,7 @@ export function stubApi(routes: Routes) {
     const key = `${init.method ?? "GET"} ${url.pathname}`;
     const handler = routes[key];
     if (!handler) throw new Error(`unexpected request: ${key}`);
-    const body = typeof init.body === "string" ? JSON.parse(init.body) : undefined;
+    const body = typeof init.body === "string" ? JSON.parse(init.body) : {};
     const result = await handler({ params: url.searchParams, body });
     return result instanceof Response ? result : jsonResponse(result);
   });

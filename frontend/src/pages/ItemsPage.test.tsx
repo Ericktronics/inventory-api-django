@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { rowOf } from "../test/dom.ts";
 import { CLERK_USER, makeItem, page, renderApp, STAFF_USER } from "../test/inventoryStub.tsx";
 
 const ITEMS_PATH = "/api/v1/items/";
@@ -16,9 +17,9 @@ describe("ItemsPage", () => {
     });
 
     const table = await screen.findByRole("table");
-    const gadgetRow = within(table).getByText("CD-2").closest("tr");
+    const gadgetRow = rowOf(within(table).getByText("CD-2"));
     expect(within(gadgetRow).getByText("Low stock")).toBeInTheDocument();
-    const widgetRow = within(table).getByText("AB-1").closest("tr");
+    const widgetRow = rowOf(within(table).getByText("AB-1"));
     expect(within(widgetRow).queryByText("Low stock")).not.toBeInTheDocument();
   });
 

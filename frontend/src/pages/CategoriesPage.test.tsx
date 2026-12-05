@@ -1,10 +1,11 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { jsonResponse, stubFetch } from "../test/fetchStub.ts";
-import CategoriesPage from "./CategoriesPage.jsx";
+import { findCall, jsonResponse, stubFetch } from "../test/fetchStub.ts";
+import { rowOf } from "../test/dom.ts";
+import CategoriesPage from "./CategoriesPage.tsx";
 
-const auth = vi.hoisted(() => ({ user: null }));
+const auth = vi.hoisted(() => ({ user: null as { username: string; is_staff: boolean } | null }));
 vi.mock("../auth/AuthContext.tsx", () => ({
   useAuth: () => ({ user: auth.user }),
 }));
@@ -27,7 +28,7 @@ describe("CategoriesPage", () => {
     stubFetch(() => listResponse());
     render(<CategoriesPage />);
 
-    const row = (await screen.findByText("Bolts")).closest("tr");
+    const row = rowOf(await screen.findByText("Bolts"));
     expect(within(row).getByText("3")).toBeInTheDocument();
     expect(within(row).getByRole("button", { name: "Edit" })).toBeInTheDocument();
     expect(within(row).getByRole("button", { name: "Delete" })).toBeInTheDocument();
@@ -47,10 +48,10 @@ describe("CategoriesPage", () => {
     await user.type(screen.getByLabelText("Name"), "Paint");
     await user.click(screen.getByRole("button", { name: "Create" }));
 
-    const post = fetchMock.mock.calls.find(([, init]) => init?.method === "POST");
-    expect(post[0]).toBe("/api/v1/categories/");
-    expect(post[1].headers["Content-Type"]).toBe("application/json");
-    expect(JSON.parse(post[1].body)).toEqual({ name: "Paint", description: "" });
+    const post = findCall(fetchMock, "POST");
+    expect(post.path).toBe("/api/v1/categories/");
+    expect(post.headers.get("Content-Type")).toBe("application/json");
+    expect(post.body).toEqual({ name: "Paint", description: "" });
   });
 
   it("shows the protected error when a used category is deleted", async () => {
@@ -67,7 +68,7 @@ describe("CategoriesPage", () => {
     });
     render(<CategoriesPage />);
 
-    const row = (await screen.findByText("Bolts")).closest("tr");
+    const row = rowOf(await screen.findByText("Bolts"));
     await user.click(within(row).getByRole("button", { name: "Delete" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(

@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 import { createItem, listCategories } from "../api/inventory.ts";
-import ErrorMessage from "../components/ErrorMessage.tsx";
+import ErrorMessage, { toDisplayable } from "../components/ErrorMessage.tsx";
 import ItemForm from "../components/ItemForm.tsx";
 import Loading from "../components/Loading.tsx";
 import StaffOnly from "../components/StaffOnly.tsx";
@@ -10,7 +10,7 @@ function NewItemForm() {
   const navigate = useNavigate();
   const categories = useApi(listCategories, []);
 
-  if (categories.error) return <ErrorMessage error={categories.error} />;
+  if (categories.error) return <ErrorMessage error={toDisplayable(categories.error)} />;
   if (!categories.data) return <Loading label="Loading categories…" />;
 
   return (

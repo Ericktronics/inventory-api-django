@@ -1,6 +1,8 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { findCall } from "../test/fetchStub.ts";
+import type { Item } from "../api/inventory.ts";
 import {
   CLERK_USER,
   jsonResponse,
@@ -13,12 +15,12 @@ const ITEMS_PATH = "/api/v1/items/";
 const ITEM_PATH = "/api/v1/items/1/";
 const ITEM_7_PATH = "/api/v1/items/7/";
 
-function validationError(fields) {
+function validationError(fields: Record<string, string[]>) {
   return jsonResponse(fields, 400);
 }
 
 // Detail page routes, needed after a successful save navigates to the item.
-function detailRoutes(item) {
+function detailRoutes(item: Item) {
   return {
     [`GET ${ITEM_7_PATH}`]: () => item,
     "GET /api/v1/movements/": () => page([]),
@@ -41,8 +43,8 @@ describe("ItemNewPage", () => {
     await user.click(screen.getByRole("button", { name: "Create item" }));
 
     expect(await screen.findByRole("heading", { name: "Gadget" })).toBeInTheDocument();
-    const post = fetchMock.mock.calls.find(([, init]) => init?.method === "POST");
-    const body = JSON.parse(post[1].body);
+    const post = findCall(fetchMock, "POST");
+    const body = post.body;
     expect(body).toEqual({
       sku: "new-1",
       name: "Gadget",
@@ -101,8 +103,8 @@ describe("ItemNewPage", () => {
   });
 
   it("loads every page of categories so the dropdown is not truncated", async () => {
-    const pageSizes = [];
-    const categoryPage = ({ params }) => {
+    const pageSizes: (string | null)[] = [];
+    const categoryPage = ({ params }: { params: URLSearchParams }) => {
       pageSizes.push(params.get("page_size"));
       const current = Number(params.get("page"));
       const results = [{ id: current, name: `Cat ${current}` }];
@@ -136,7 +138,7 @@ describe("ItemEditPage", () => {
     const fetchMock = renderApp("/items/1/edit", {
       [`GET ${ITEM_PATH}`]: () => saved,
       [`PATCH ${ITEM_PATH}`]: ({ body }) => {
-        saved = makeItem({ ...body, stock: 5 });
+        saved = makeItem({ name: String(body.name), stock: 5 });
         return saved;
       },
       "GET /api/v1/movements/": () => page([]),
@@ -156,8 +158,8 @@ describe("ItemEditPage", () => {
         fetchMock.mock.calls.some(([, init]) => init?.method === "PATCH"),
       ).toBe(true),
     );
-    const patch = fetchMock.mock.calls.find(([, init]) => init?.method === "PATCH");
-    const body = JSON.parse(patch[1].body);
+    const patch = findCall(fetchMock, "PATCH");
+    const body = patch.body;
     expect(body.name).toBe("Better widget");
     expect(body).not.toHaveProperty("stock");
     expect(await screen.findByRole("heading", { name: "Better widget" })).toBeInTheDocument();

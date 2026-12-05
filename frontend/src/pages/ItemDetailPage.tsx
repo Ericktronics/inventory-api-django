@@ -1,15 +1,15 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { getItem, listMovements } from "../api/inventory.ts";
+import { getItem, listMovements, type Item, type MovementPage } from "../api/inventory.ts";
 import { useAuth } from "../auth/AuthContext.tsx";
 import EmptyState from "../components/EmptyState.tsx";
-import ErrorMessage from "../components/ErrorMessage.tsx";
+import ErrorMessage, { toDisplayable } from "../components/ErrorMessage.tsx";
 import Loading from "../components/Loading.tsx";
 import MovementForm from "../components/MovementForm.tsx";
 import Pagination from "../components/Pagination.tsx";
-import useApi from "../hooks/useApi.ts";
+import useApi, { type UseApiResult } from "../hooks/useApi.ts";
 
-function ItemSummary({ item, canEdit }) {
+function ItemSummary({ item, canEdit }: { item: Item; canEdit: boolean }) {
   return (
     <section>
       <header className="page-header">
@@ -36,8 +36,14 @@ function ItemSummary({ item, canEdit }) {
   );
 }
 
-function Ledger({ ledger, page, onPageChange }) {
-  if (ledger.error) return <ErrorMessage error={ledger.error} />;
+interface LedgerProps {
+  ledger: UseApiResult<MovementPage>;
+  page: number;
+  onPageChange: (page: number) => void;
+}
+
+function Ledger({ ledger, page, onPageChange }: LedgerProps) {
+  if (ledger.error) return <ErrorMessage error={toDisplayable(ledger.error)} />;
   if (!ledger.data) return <Loading label="Loading ledger…" />;
   if (ledger.data.results.length === 0) {
     return <EmptyState title="No stock movements yet." />;
@@ -76,7 +82,7 @@ function Ledger({ ledger, page, onPageChange }) {
 }
 
 export default function ItemDetailPage() {
-  const { id } = useParams();
+  const { id = "" } = useParams();
   const { user } = useAuth();
   const [ledgerPage, setLedgerPage] = useState(1);
   const item = useApi(() => getItem(id), [id]);
@@ -91,7 +97,7 @@ export default function ItemDetailPage() {
 
   let summary;
   if (item.data) summary = <ItemSummary item={item.data} canEdit={Boolean(user?.is_staff)} />;
-  else if (item.error) summary = <ErrorMessage error={item.error} />;
+  else if (item.error) summary = <ErrorMessage error={toDisplayable(item.error)} />;
   else summary = <Loading label="Loading item…" />;
 
   return (

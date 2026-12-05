@@ -1,12 +1,12 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { ApiError } from "../api/client.ts";
 import { useAuth } from "../auth/AuthContext.tsx";
-import ErrorMessage from "../components/ErrorMessage.tsx";
+import ErrorMessage, { type DisplayableError } from "../components/ErrorMessage.tsx";
 
 const THROTTLED = "Too many sign-in attempts. Wait a minute and try again.";
 
-function toLoginError(error) {
+function toLoginError(error: unknown): DisplayableError {
   if (error instanceof ApiError && error.status === 429) {
     return new ApiError({ status: 429, detail: THROTTLED });
   }
@@ -17,16 +17,17 @@ function toLoginError(error) {
 export default function LoginPage() {
   const { status, login } = useAuth();
   const location = useLocation();
-  const from = location.state?.from || "/items";
+  const state: { from?: string } | null = location.state;
+  const from = state?.from || "/items";
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState(null);
+  const [error, setError] = useState<DisplayableError | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   // Once login succeeds, the auth status changes and this redirects the user.
   if (status === "authenticated") return <Navigate to={from} replace />;
 
-  async function handleSubmit(event) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
     setSubmitting(true);

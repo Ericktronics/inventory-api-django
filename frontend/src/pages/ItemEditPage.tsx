@@ -1,17 +1,17 @@
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { getItem, listCategories, updateItem } from "../api/inventory.ts";
-import ErrorMessage from "../components/ErrorMessage.tsx";
+import ErrorMessage, { toDisplayable } from "../components/ErrorMessage.tsx";
 import ItemForm, { toFormValues } from "../components/ItemForm.tsx";
 import Loading from "../components/Loading.tsx";
 import StaffOnly from "../components/StaffOnly.tsx";
 import useApi from "../hooks/useApi.ts";
 
-function EditItemForm({ id }) {
+function EditItemForm({ id }: { id: string }) {
   const navigate = useNavigate();
   const item = useApi(() => getItem(id), [id]);
   const categories = useApi(listCategories, []);
 
-  const error = item.error || categories.error;
+  const error = toDisplayable(item.error || categories.error);
   if (error) return <ErrorMessage error={error} />;
   if (!item.data || !categories.data) return <Loading label="Loading item…" />;
 
@@ -29,7 +29,7 @@ function EditItemForm({ id }) {
 }
 
 export default function ItemEditPage() {
-  const { id } = useParams();
+  const { id = "" } = useParams();
   return (
     <div>
       <p>

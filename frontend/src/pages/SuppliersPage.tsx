@@ -1,11 +1,21 @@
 import { useState } from "react";
 import { useAuth } from "../auth/AuthContext.tsx";
 import { createResource, listResource, updateResource } from "../api/resources.ts";
-import ErrorMessage from "../components/ErrorMessage.tsx";
+import ErrorMessage, { toDisplayable, type DisplayableError } from "../components/ErrorMessage.tsx";
 import Loading from "../components/Loading.tsx";
 import Pagination from "../components/Pagination.tsx";
-import ResourceForm from "../components/ResourceForm.tsx";
+import ResourceForm, { type ResourceField, type ResourceValues } from "../components/ResourceForm.tsx";
 import useApi from "../hooks/useApi.ts";
+import type { ChangeEvent } from "react";
+
+import type { Supplier } from "../api/inventory.ts";
+
+interface Page<T> {
+  count: number;
+  results: T[];
+}
+
+type Panel = Supplier | "new" | null;
 
 const PATH = "/api/v1/suppliers/";
 const STATUS_OPTIONS = [
@@ -13,13 +23,20 @@ const STATUS_OPTIONS = [
   { value: "true", label: "Active" },
   { value: "false", label: "Retired" },
 ];
-const FIELDS = [
+const FIELDS: ResourceField[] = [
   { name: "name", label: "Name", required: true },
   { name: "email", label: "Email", type: "email" },
   { name: "phone", label: "Phone" },
   { name: "is_active", label: "Active", type: "checkbox" },
 ];
 const EMPTY_VALUES = { name: "", email: "", phone: "", is_active: true };
+
+const toValues = (supplier: Supplier): ResourceValues => ({
+  name: supplier.name,
+  email: supplier.email ?? "",
+  phone: supplier.phone ?? "",
+  is_active: supplier.is_active ?? true,
+});
 
 export default function SuppliersPage() {
   const { user } = useAuth();
@@ -28,30 +45,31 @@ export default function SuppliersPage() {
   const [isActive, setIsActive] = useState("");
   const [page, setPage] = useState(1);
   // null: no form open; "new": create form; otherwise the supplier being edited.
-  const [panel, setPanel] = useState(null);
-  const [formError, setFormError] = useState(null);
-  const [actionError, setActionError] = useState(null);
+  const [panel, setPanel] = useState<Panel>(null);
+  const [formError, setFormError] = useState<unknown>(null);
+  const [actionError, setActionError] = useState<DisplayableError | null>(null);
 
   const { data, error, loading, reload } = useApi(
-    () => listResource(PATH, { search, is_active: isActive, page }),
+    () => listResource<Page<Supplier>>(PATH, { search, is_active: isActive, page }),
     [search, isActive, page],
   );
 
-  function changeFilter(setter) {
-    return (event) => {
+  function changeFilter(setter: (value: string) => void) {
+    return (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
       setter(event.target.value);
       setPage(1);
     };
   }
 
-  function openPanel(next) {
+  function openPanel(next: Panel) {
     setFormError(null);
     setActionError(null);
     setPanel(next);
   }
 
-  async function save(values) {
+  async function save(values: ResourceValues) {
     setFormError(null);
+    if (panel === null) return;
     try {
       if (panel === "new") await createResource(PATH, values);
       else await updateResource(PATH, panel.id, values);
@@ -63,13 +81,13 @@ export default function SuppliersPage() {
   }
 
   // Retiring is a soft delete: the supplier keeps its history.
-  async function retire(supplier) {
+  async function retire(supplier: Supplier) {
     setActionError(null);
     try {
       await updateResource(PATH, supplier.id, { is_active: false });
       reload();
     } catch (err) {
-      setActionError(err);
+      setActionError(toDisplayable(err));
     }
   }
 
@@ -104,9 +122,9 @@ export default function SuppliersPage() {
         <ResourceForm
           key={panel === "new" ? "new" : panel.id}
           fields={FIELDS}
-          initialValues={panel === "new" ? EMPTY_VALUES : { ...EMPTY_VALUES, ...panel }}
+          initialValues={panel === "new" ? EMPTY_VALUES : toValues(panel)}
           submitLabel={panel === "new" ? "Create" : "Save"}
-          error={formError}
+          error={toDisplayable(formError)}
           onSubmit={save}
           onCancel={() => setPanel(null)}
         />
@@ -114,7 +132,7 @@ export default function SuppliersPage() {
 
       <ErrorMessage error={actionError} />
       {loading && <Loading />}
-      <ErrorMessage error={error} />
+      <ErrorMessage error={toDisplayable(error)} />
 
       {!loading && !error && (
         <>

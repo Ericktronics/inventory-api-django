@@ -1,7 +1,7 @@
 import { useSearchParams } from "react-router-dom";
 import { listLowStock } from "../api/inventory.ts";
 import EmptyState from "../components/EmptyState.tsx";
-import ErrorMessage from "../components/ErrorMessage.tsx";
+import ErrorMessage, { toDisplayable } from "../components/ErrorMessage.tsx";
 import ItemTable from "../components/ItemTable.tsx";
 import Loading from "../components/Loading.tsx";
 import Pagination from "../components/Pagination.tsx";
@@ -29,7 +29,7 @@ export default function LowStockPage() {
           <EmptyState title="Nothing is low on stock." />
         )
       ) : items.error ? (
-        <ErrorMessage error={items.error} />
+        <ErrorMessage error={toDisplayable(items.error)} />
       ) : (
         <Loading label="Loading low-stock items…" />
       )}

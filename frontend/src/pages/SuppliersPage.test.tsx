@@ -1,10 +1,11 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { jsonResponse, stubFetch } from "../test/fetchStub.ts";
-import SuppliersPage from "./SuppliersPage.jsx";
+import { findCall, jsonResponse, stubFetch } from "../test/fetchStub.ts";
+import { rowOf } from "../test/dom.ts";
+import SuppliersPage from "./SuppliersPage.tsx";
 
-const auth = vi.hoisted(() => ({ user: null }));
+const auth = vi.hoisted(() => ({ user: null as { username: string; is_staff: boolean } | null }));
 vi.mock("../auth/AuthContext.tsx", () => ({
   useAuth: () => ({ user: auth.user }),
 }));
@@ -27,12 +28,12 @@ describe("SuppliersPage", () => {
     stubFetch(() => listResponse());
     render(<SuppliersPage />);
 
-    const row = (await screen.findByText("Acme")).closest("tr");
+    const row = rowOf(await screen.findByText("Acme"));
     expect(within(row).getByText("Active")).toBeInTheDocument();
     expect(within(row).getByRole("button", { name: "Edit" })).toBeInTheDocument();
     expect(within(row).getByRole("button", { name: "Retire" })).toBeInTheDocument();
     // Retired suppliers cannot be retired again.
-    const retired = screen.getByText("Old Co").closest("tr");
+    const retired = rowOf(screen.getByText("Old Co"));
     expect(within(retired).queryByRole("button", { name: "Retire" })).not.toBeInTheDocument();
   });
 
@@ -44,12 +45,12 @@ describe("SuppliersPage", () => {
     });
     render(<SuppliersPage />);
 
-    const row = (await screen.findByText("Acme")).closest("tr");
+    const row = rowOf(await screen.findByText("Acme"));
     await user.click(within(row).getByRole("button", { name: "Retire" }));
 
-    const patch = fetchMock.mock.calls.find(([, init]) => init?.method === "PATCH");
-    expect(patch[0]).toBe("/api/v1/suppliers/1/");
-    expect(JSON.parse(patch[1].body)).toEqual({ is_active: false });
+    const patch = findCall(fetchMock, "PATCH");
+    expect(patch.path).toBe("/api/v1/suppliers/1/");
+    expect(patch.body).toEqual({ is_active: false });
   });
 
   it("shows the duplicate-name error next to the name field", async () => {
