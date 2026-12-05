@@ -1,0 +1,194 @@
+import { useState } from "react";
+import { ApiError } from "../api/client.js";
+import ErrorMessage from "./ErrorMessage.jsx";
+
+const FIELDS = ["sku", "name", "description", "category", "price", "reorder_level", "is_active"];
+
+const BLANK = {
+  sku: "",
+  name: "",
+  description: "",
+  category: "",
+  price: "",
+  reorder_level: "0",
+  is_active: true,
+};
+
+// Turns an item from the API into form values. `stock` is never edited here.
+export function toFormValues(item) {
+  return {
+    sku: item.sku,
+    name: item.name,
+    description: item.description,
+    category: String(item.category),
+    price: item.price,
+    reorder_level: String(item.reorder_level),
+    is_active: item.is_active,
+  };
+}
+
+// Builds the request body. Only editable fields are sent, so `stock` never leaves the form.
+function toPayload(values) {
+  return {
+    sku: values.sku,
+    name: values.name,
+    description: values.description,
+    category: values.category === "" ? null : Number(values.category),
+    price: values.price,
+    reorder_level: values.reorder_level,
+    is_active: values.is_active,
+  };
+}
+
+function messageOf(messages) {
+  return [messages].flat().join(" ");
+}
+
+function FieldError({ id, messages }) {
+  if (!messages) return null;
+  return (
+    <p id={id} className="field-error">
+      {messageOf(messages)}
+    </p>
+  );
+}
+
+/**
+ * Shared create and edit form for items.
+ * `onSave(payload)` returns a promise; DRF field errors are shown next to their fields.
+ */
+export default function ItemForm({ initial = BLANK, categories, submitLabel, onSave }) {
+  const [values, setValues] = useState(initial);
+  const [errors, setErrors] = useState({});
+  const [formError, setFormError] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  function update(field, value) {
+    setValues((previous) => ({ ...previous, [field]: value }));
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setErrors({});
+    setFormError(null);
+    setSubmitting(true);
+    try {
+      await onSave(toPayload(values));
+    } catch (error) {
+      if (error instanceof ApiError && error.fieldErrors) {
+        const { non_field_errors: nonField, ...fieldErrors } = error.fieldErrors;
+        setErrors(fieldErrors);
+        // Errors for fields this form does not show still need to be visible.
+        const hidden = Object.entries(fieldErrors).filter(([f]) => !FIELDS.includes(f));
+        const messages = [nonField, ...hidden.map(([, m]) => m)].filter(Boolean);
+        setFormError(messages.length ? { detail: messages.map(messageOf).join(" ") } : null);
+      } else {
+        setFormError(
+          error instanceof ApiError ? error : { detail: "Could not reach the server. Try again." },
+        );
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const fieldError = (field) => ({
+    "aria-invalid": errors[field] ? true : undefined,
+    "aria-describedby": errors[field] ? `${field}-error` : undefined,
+  });
+
+  return (
+    <form aria-label="Item" onSubmit={handleSubmit} noValidate>
+      <ErrorMessage error={formError} />
+
+      <label htmlFor="item-sku">SKU</label>
+      <input
+        id="item-sku"
+        type="text"
+        maxLength={40}
+        required
+        value={values.sku}
+        onChange={(e) => update("sku", e.target.value)}
+        {...fieldError("sku")}
+      />
+      <FieldError id="sku-error" messages={errors.sku} />
+
+      <label htmlFor="item-name">Name</label>
+      <input
+        id="item-name"
+        type="text"
+        required
+        value={values.name}
+        onChange={(e) => update("name", e.target.value)}
+        {...fieldError("name")}
+      />
+      <FieldError id="name-error" messages={errors.name} />
+
+      <label htmlFor="item-description">Description</label>
+      <textarea
+        id="item-description"
+        value={values.description}
+        onChange={(e) => update("description", e.target.value)}
+        {...fieldError("description")}
+      />
+      <FieldError id="description-error" messages={errors.description} />
+
+      <label htmlFor="item-category">Category</label>
+      <select
+        id="item-category"
+        required
+        value={values.category}
+        onChange={(e) => update("category", e.target.value)}
+        {...fieldError("category")}
+      >
+        <option value="">Choose a category</option>
+        {categories.map((category) => (
+          <option key={category.id} value={category.id}>
+            {category.name}
+          </option>
+        ))}
+      </select>
+      <FieldError id="category-error" messages={errors.category} />
+
+      <label htmlFor="item-price">Price</label>
+      <input
+        id="item-price"
+        type="text"
+        inputMode="decimal"
+        required
+        value={values.price}
+        onChange={(e) => update("price", e.target.value)}
+        {...fieldError("price")}
+      />
+      <FieldError id="price-error" messages={errors.price} />
+
+      <label htmlFor="item-reorder-level">Reorder level</label>
+      <input
+        id="item-reorder-level"
+        type="number"
+        step="1"
+        min={0}
+        required
+        value={values.reorder_level}
+        onChange={(e) => update("reorder_level", e.target.value)}
+        {...fieldError("reorder_level")}
+      />
+      <FieldError id="reorder_level-error" messages={errors.reorder_level} />
+
+      <label>
+        <input
+          type="checkbox"
+          checked={values.is_active}
+          onChange={(e) => update("is_active", e.target.checked)}
+          {...fieldError("is_active")}
+        />{" "}
+        Active
+      </label>
+      <FieldError id="is_active-error" messages={errors.is_active} />
+
+      <button type="submit" disabled={submitting}>
+        {submitting ? "Saving…" : submitLabel}
+      </button>
+    </form>
+  );
+}

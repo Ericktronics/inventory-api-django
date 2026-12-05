@@ -1,0 +1,26 @@
+meta {
+  name: PATCH /api/v1/categories/:id/
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/categories/:id/
+  body: json
+  auth: none
+}
+
+params:path {
+  id:
+}
+
+headers {
+  Authorization: Token {{token}}
+}
+
+body:json {
+  {
+    "description": "",
+    "name": ""
+  }
+}

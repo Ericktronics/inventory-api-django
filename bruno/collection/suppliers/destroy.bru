@@ -1,0 +1,19 @@
+meta {
+  name: DELETE /api/v1/suppliers/:id/
+  type: http
+  seq: 3
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/suppliers/:id/
+  body: none
+  auth: none
+}
+
+params:path {
+  id:
+}
+
+headers {
+  Authorization: Token {{token}}
+}

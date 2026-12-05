@@ -1,0 +1,163 @@
+import { useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { listCategories, listItems } from "../api/inventory.js";
+import { useAuth } from "../auth/AuthContext.jsx";
+import EmptyState from "../components/EmptyState.jsx";
+import ErrorMessage from "../components/ErrorMessage.jsx";
+import ItemTable from "../components/ItemTable.jsx";
+import Loading from "../components/Loading.jsx";
+import Pagination from "../components/Pagination.jsx";
+import useApi from "../hooks/useApi.js";
+
+const FILTER_KEYS = ["search", "category", "is_active", "min_price", "max_price", "ordering"];
+
+const ORDERINGS = [
+  { value: "name", label: "Name A–Z" },
+  { value: "-name", label: "Name Z–A" },
+  { value: "price", label: "Price, low to high" },
+  { value: "-price", label: "Price, high to low" },
+  { value: "stock", label: "Stock, low to high" },
+  { value: "-stock", label: "Stock, high to low" },
+];
+
+// The URL is the source of truth for filters and page, so a link reproduces the view.
+function readParams(searchParams) {
+  const params = {};
+  for (const key of [...FILTER_KEYS, "page"]) {
+    const value = searchParams.get(key);
+    if (value) params[key] = value;
+  }
+  return params;
+}
+
+function buildSearch(filters) {
+  const search = new URLSearchParams();
+  for (const key of FILTER_KEYS) {
+    if (filters[key]) search.set(key, filters[key]);
+  }
+  return search;
+}
+
+export default function ItemsPage() {
+  const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const query = searchParams.toString();
+  const page = Number(searchParams.get("page")) || 1;
+
+  const items = useApi(() => listItems(readParams(searchParams)), [query]);
+  const categories = useApi(listCategories, []);
+
+  // The form edits a draft and only writes to the URL on submit.
+  const [draft, setDraft] = useState(() => readParams(searchParams));
+
+  function updateDraft(key, value) {
+    setDraft((previous) => ({ ...previous, [key]: value }));
+  }
+
+  function applyFilters(event) {
+    event.preventDefault();
+    setSearchParams(buildSearch(draft));
+  }
+
+  function goToPage(next) {
+    const search = new URLSearchParams(searchParams);
+    search.set("page", String(next));
+    setSearchParams(search);
+  }
+
+  return (
+    <section>
+      <header className="page-header">
+        <h1>Items</h1>
+        {user?.is_staff && <Link to="/items/new">New item</Link>}
+      </header>
+
+      <form aria-label="Filter items" onSubmit={applyFilters}>
+        <label htmlFor="filter-search">Search</label>
+        <input
+          id="filter-search"
+          type="search"
+          value={draft.search ?? ""}
+          onChange={(e) => updateDraft("search", e.target.value)}
+        />
+
+        <label htmlFor="filter-category">Category</label>
+        <select
+          id="filter-category"
+          value={draft.category ?? ""}
+          onChange={(e) => updateDraft("category", e.target.value)}
+        >
+          <option value="">All categories</option>
+          {categories.data?.results.map((category) => (
+            <option key={category.id} value={category.id}>
+              {category.name}
+            </option>
+          ))}
+        </select>
+
+        <label htmlFor="filter-status">Status</label>
+        <select
+          id="filter-status"
+          value={draft.is_active ?? ""}
+          onChange={(e) => updateDraft("is_active", e.target.value)}
+        >
+          <option value="">Active and inactive</option>
+          <option value="true">Active</option>
+          <option value="false">Inactive</option>
+        </select>
+
+        <label htmlFor="filter-min-price">Min price</label>
+        <input
+          id="filter-min-price"
+          type="number"
+          min="0"
+          step="0.01"
+          value={draft.min_price ?? ""}
+          onChange={(e) => updateDraft("min_price", e.target.value)}
+        />
+
+        <label htmlFor="filter-max-price">Max price</label>
+        <input
+          id="filter-max-price"
+          type="number"
+          min="0"
+          step="0.01"
+          value={draft.max_price ?? ""}
+          onChange={(e) => updateDraft("max_price", e.target.value)}
+        />
+
+        <label htmlFor="filter-ordering">Sort by</label>
+        <select
+          id="filter-ordering"
+          value={draft.ordering ?? ""}
+          onChange={(e) => updateDraft("ordering", e.target.value)}
+        >
+          <option value="">Default</option>
+          {ORDERINGS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+
+        <button type="submit">Apply</button>
+      </form>
+      {categories.error && <ErrorMessage error={categories.error} />}
+
+      {items.data ? (
+        items.data.results.length > 0 ? (
+          <>
+            <ItemTable items={items.data.results} />
+            <Pagination page={page} count={items.data.count} onPageChange={goToPage} />
+          </>
+        ) : (
+          <EmptyState title="No items match these filters." />
+        )
+      ) : items.error ? (
+        <ErrorMessage error={items.error} />
+      ) : (
+        <Loading label="Loading items…" />
+      )}
+    </section>
+  );
+}

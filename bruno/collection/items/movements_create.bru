@@ -1,0 +1,28 @@
+meta {
+  name: POST /api/v1/items/:id/movements/
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/api/v1/items/:id/movements/
+  body: json
+  auth: none
+}
+
+params:path {
+  id:
+}
+
+headers {
+  Authorization: Token {{token}}
+}
+
+body:json {
+  {
+    "kind": "receive",
+    "note": "",
+    "quantity": 0,
+    "supplier": null
+  }
+}
