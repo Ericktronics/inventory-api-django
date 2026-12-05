@@ -19,6 +19,16 @@ export const listLowStock = (params) => apiFetch(withQuery("/api/v1/items/low-st
 export const listMovements = (params) => apiFetch(withQuery("/api/v1/movements/", params));
 export const recordMovement = (id, body) =>
   apiFetch(`/api/v1/items/${id}/movements/`, { method: "POST", body });
-export const listCategories = () => apiFetch("/api/v1/categories/?page_size=100");
-export const listActiveSuppliers = () =>
-  apiFetch("/api/v1/suppliers/?is_active=true&page_size=100");
+// The API caps page_size at 100, so a single request would silently drop the rest.
+// Walk every page and return the same {results} shape as one page.
+async function listEveryPage(path, params = {}) {
+  const results = [];
+  for (let page = 1; ; page += 1) {
+    const data = await apiFetch(withQuery(path, { ...params, page_size: 100, page }));
+    results.push(...data.results);
+    if (!data.next) return { results };
+  }
+}
+
+export const listCategories = () => listEveryPage("/api/v1/categories/");
+export const listActiveSuppliers = () => listEveryPage("/api/v1/suppliers/", { is_active: true });
