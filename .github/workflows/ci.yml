@@ -32,8 +32,15 @@ jobs:
     defaults:
       run:
         working-directory: frontend
+    env:
+      DJANGO_SECRET_KEY: ci-throwaway-key-not-a-secret
+      DJANGO_DEBUG: "true"
     steps:
       - uses: actions/checkout@v4
+      # "npm run lint" compares the API types with the schema that Django generates.
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --frozen
+        working-directory: backend
       - uses: actions/setup-node@v4
         with:
           node-version: 24

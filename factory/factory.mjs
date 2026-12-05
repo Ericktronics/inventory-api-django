@@ -75,8 +75,24 @@ function assertOnBase() {
   }
 }
 
+// The repository's own CI sees a different machine than the factory does, so wait for it too.
+export async function waitForChecks(url, { attempts = 30, delayMs = 5000 } = {}) {
+  if (!fs.existsSync(path.join(root, '.github', 'workflows'))) return;
+  const gh = (args, options) => spawnSync('gh', ['pr', 'checks', url, ...args],
+    { cwd: root, encoding: 'utf8', ...options });
+  // GitHub registers checks a little after the pull request appears.
+  for (let attempt = 1; !gh(['--json', 'name']).stdout.includes('"name"'); attempt += 1) {
+    if (attempt >= attempts) throw new Error(`not merged: no CI checks appeared for ${url}`);
+    await sleep(delayMs);
+  }
+  if (gh(['--watch', '--fail-fast'], { stdio: 'inherit' }).status !== 0) {
+    throw new Error(`not merged: CI did not pass for ${url}`);
+  }
+}
+
 // Merges exactly the commit that passed the gates, then brings the checkout up to date.
-function merge(id, url) {
+async function merge(id, url) {
+  await waitForChecks(url);
   const head = git('rev-parse', `factory/${id}`).trim();
   execFileSync('gh', ['pr', 'merge', url, '--merge', '--admin', '--match-head-commit', head],
     { cwd: root, stdio: 'inherit' });
@@ -169,7 +185,7 @@ async function run(file, { fake = false } = {}) {
   // A rehearsal with the fake agent must never publish anything.
   if (publishes(job) && report.status === 0 && !fake) {
     const url = openPr(id);
-    if (job.deliver === 'merge') merge(id, url);
+    if (job.deliver === 'merge') await merge(id, url);
   } else if (job.deliver === 'branch' && report.status === 0) collect(id);
   else console.log(`bring the code over with: node factory/factory.mjs collect ${id}`);
   return report.status;
