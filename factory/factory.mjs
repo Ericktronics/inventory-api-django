@@ -5,10 +5,12 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { ATTRIBUTION } from './lib/attribution.mjs';
 import { initialState, setPlan } from './lib/board.mjs';
+import { renderPr, SECRET } from './lib/pr.mjs';
 
 const here = import.meta.dirname;
 const root = path.dirname(here);
 const IMAGE = 'inventory-factory';
+const BASE_BRANCH = 'main';
 const AUTH = ['ANTHROPIC_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN'];
 const config = JSON.parse(fs.readFileSync(path.join(here, 'config.json'), 'utf8'));
 
@@ -47,8 +49,8 @@ export function parseRequest(text) {
     throw new Error(`agents must be 1-${config.maxAgents}`);
   }
   if (!(options.budgetUsd > 0)) throw new Error('budget must be a positive number of US dollars');
-  if (!['none', 'branch'].includes(options.deliver)) {
-    throw new Error('deliver must be "none" or "branch"');
+  if (!['none', 'branch', 'pr'].includes(options.deliver)) {
+    throw new Error('deliver must be "none", "branch" or "pr"');
   }
   return { ...options, request, ...(plan !== undefined && { tasks: parsePlan(plan) }) };
 }
@@ -72,6 +74,8 @@ async function run(file, { fake = false } = {}) {
   if (fs.existsSync(envFile)) process.loadEnvFile(envFile);
   const auth = AUTH.filter((name) => process.env[name]);
   if (!fake && !auth.length) throw new Error(`set ${AUTH.join(' or ')} in factory/.env`);
+  // Find a missing GitHub login now, not after the run has been paid for.
+  if (!fake && job.deliver === 'pr') execFileSync('gh', ['auth', 'status'], { stdio: 'ignore' });
 
   const id = new Date().toISOString().replace(/\D/g, '').slice(0, 14);
   const out = runDir(id);
@@ -128,7 +132,9 @@ async function run(file, { fake = false } = {}) {
   const reportFile = path.join(out, 'report.md');
   fs.writeFileSync(reportFile, report.stdout + report.stderr);
   console.log(`\n${report.stdout.split('\n')[0]}\nreport: ${path.relative(root, reportFile)}`);
-  if (job.deliver === 'branch' && report.status === 0) collect(id);
+  // A rehearsal with the fake agent must never publish anything.
+  if (job.deliver === 'pr' && report.status === 0 && !fake) openPr(id);
+  else if (job.deliver === 'branch' && report.status === 0) collect(id);
   else console.log(`bring the code over with: node factory/factory.mjs collect ${id}`);
   return report.status;
 }
@@ -148,6 +154,35 @@ function collect(id) {
   }
   git('branch', `factory/${id}`, 'FETCH_HEAD');
   console.log(`created local branch factory/${id}`);
+}
+
+// Publishes a successful run as a pull request. Only the run's own branch is ever pushed.
+function openPr(id) {
+  assertRunId(id);
+  const reportFile = path.join(runDir(id), 'report.md');
+  const passed = fs.existsSync(reportFile)
+    && fs.readFileSync(reportFile, 'utf8').startsWith('# Factory run: success, gates passed');
+  if (!passed) throw new Error(`run ${id} has not finished successfully, so no pull request`);
+
+  const branch = `factory/${id}`;
+  const git = (...args) => execFileSync('git', ['-C', root, ...args],
+    { encoding: 'utf8', maxBuffer: 200 * 1024 * 1024 });
+  if (!git('branch', '--list', branch).trim()) collect(id);
+  git('fetch', '--quiet', 'origin', BASE_BRANCH);
+  const changes = git('log', '-p', '--format=%B', `origin/${BASE_BRANCH}..${branch}`);
+
+  const state = JSON.parse(once(id, ['cat', '/run/factory/state.json']));
+  const template = fs.readFileSync(path.join(root, '.github', 'pull_request_template.md'), 'utf8');
+  const { title, body } = renderPr(template, state, id);
+  if (SECRET.test(changes) || SECRET.test(body)) {
+    throw new Error('refusing to publish: the changes contain what looks like an Anthropic credential');
+  }
+  const bodyFile = path.join(runDir(id), 'pr.md');
+  fs.writeFileSync(bodyFile, body);
+
+  git('push', '--quiet', 'origin', `refs/heads/${branch}:refs/heads/${branch}`);
+  execFileSync('gh', ['pr', 'create', '--base', BASE_BRANCH, '--head', branch,
+    '--title', title, '--body-file', bodyFile], { cwd: root, stdio: 'inherit' });
 }
 
 function status(id) {
@@ -188,6 +223,7 @@ if (process.argv[1] === import.meta.filename) {
     watch: () => watch(values),
     status: () => status(argument),
     collect: () => collect(argument),
+    pr: () => openPr(argument),
   };
   try {
     if (!Object.hasOwn(commands, name)) throw new Error(`commands: ${Object.keys(commands).join(', ')}`);

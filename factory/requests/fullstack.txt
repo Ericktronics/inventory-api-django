@@ -1,6 +1,6 @@
 agents: 2
 budget: 30
-deliver: branch
+deliver: pr
 
 Turn this Django inventory API into a tested, documented full-stack app: a React frontend,
 a generated Bruno collection, backend and frontend unit tests, end-to-end tests and docs.

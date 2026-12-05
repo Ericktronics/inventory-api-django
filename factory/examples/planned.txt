@@ -1,6 +1,6 @@
 agents: 2
 budget: 1
-deliver: branch
+deliver: pr
 
 Document the throttling limits of the API in the README.
 
