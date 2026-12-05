@@ -6,6 +6,7 @@
 !backend/uv.lock
 !backend/.python-version
 !factory/config.json
+!factory/package.json
 !factory/lib
 !factory/agent
-!factory/test/fake-claude.mjs
+!factory/test/fake-claude.ts

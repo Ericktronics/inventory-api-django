@@ -33,13 +33,14 @@ RUN mkdir -p /home/engineer/work && cd /home/engineer/deps && uv sync --frozen
 
 # Factory code is owned by root, so agents cannot rewrite their own gates or hooks.
 USER root
+COPY factory/package.json /opt/factory/package.json
 COPY factory/config.json /opt/factory/config.json
 COPY factory/lib /opt/factory/lib
 COPY factory/agent /opt/factory/agent
-COPY factory/test/fake-claude.mjs /opt/factory/test/fake-claude.mjs
-RUN chmod +x /opt/factory/agent/bus.mjs /opt/factory/agent/git-hooks/commit-msg \
-    /opt/factory/test/fake-claude.mjs \
-  && ln -s /opt/factory/agent/bus.mjs /usr/local/bin/bus
+COPY factory/test/fake-claude.ts /opt/factory/test/fake-claude.ts
+RUN chmod +x /opt/factory/agent/bus.ts /opt/factory/agent/git-hooks/commit-msg \
+    /opt/factory/test/fake-claude.ts \
+  && ln -s /opt/factory/agent/bus.ts /usr/local/bin/bus
 USER engineer
 WORKDIR /home/engineer
-CMD ["node", "/opt/factory/agent/runner.mjs"]
+CMD ["node", "/opt/factory/agent/runner.ts"]
