@@ -88,7 +88,7 @@ export default function ItemsPage() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">Items</h1>
         {user?.is_staff && (
-          <Button asChild>
+          <Button asChild className="!text-primary-foreground !no-underline">
             <Link to="/items/new">New item</Link>
           </Button>
         )}
@@ -98,11 +98,13 @@ export default function ItemsPage() {
         <CardContent>
           <form
             aria-label="Filter items"
-            className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-4"
+            className="!grid !max-w-none grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-4"
             onSubmit={applyFilters}
           >
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="filter-search">Search</Label>
+              <Label className="!items-start !text-left" htmlFor="filter-search">
+                Search
+              </Label>
               <Input
                 id="filter-search"
                 type="search"
@@ -112,7 +114,9 @@ export default function ItemsPage() {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="filter-category">Category</Label>
+              <Label className="!items-start !text-left" htmlFor="filter-category">
+                Category
+              </Label>
               <select
                 id="filter-category"
                 className={SELECT_CLASS}
@@ -129,7 +133,9 @@ export default function ItemsPage() {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="filter-status">Status</Label>
+              <Label className="!items-start !text-left" htmlFor="filter-status">
+                Status
+              </Label>
               <select
                 id="filter-status"
                 className={SELECT_CLASS}
@@ -143,7 +149,9 @@ export default function ItemsPage() {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="filter-min-price">Min price</Label>
+              <Label className="!items-start !text-left" htmlFor="filter-min-price">
+                Min price
+              </Label>
               <Input
                 id="filter-min-price"
                 type="number"
@@ -155,7 +163,9 @@ export default function ItemsPage() {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="filter-max-price">Max price</Label>
+              <Label className="!items-start !text-left" htmlFor="filter-max-price">
+                Max price
+              </Label>
               <Input
                 id="filter-max-price"
                 type="number"
@@ -167,7 +177,9 @@ export default function ItemsPage() {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="filter-ordering">Sort by</Label>
+              <Label className="!items-start !text-left" htmlFor="filter-ordering">
+                Sort by
+              </Label>
               <select
                 id="filter-ordering"
                 className={SELECT_CLASS}
