@@ -436,7 +436,8 @@ export function start() {
     if (!form) return [];
     const w = Math.min(cols - 4, 76);
     const inner = w - 4;
-    const room = inner - 12;
+    // 12 columns of marker and label, plus one for the cursor block.
+    const room = inner - 13;
     const rows = FIELDS.map((name, i) => {
       const active = i === form?.field;
       const value = form?.values[name] ?? "";
@@ -456,13 +457,33 @@ export function start() {
       return `${active ? paint("36", "▸ ") : "  "}${active ? bold(label) : dim(label)} ${shown}`;
     });
     const merge = form.values.deliver === "merge";
+    const hint = {
+      request:
+        "What to build. Agents see only committed code and this text, so put all the context here.",
+      agents:
+        "How many agents work at once, 1-4, or auto to let the planner choose. More is faster, not cheaper.",
+      budget:
+        "Spending ceiling for the whole run, in US dollars. When it is used up, no new sessions start and the run stops.",
+      deliver:
+        "none: keep it in the factory. branch: local branch. pr: push and open a pull request. merge: land on main. ← → to change.",
+    }[FIELDS[form.field] ?? "request"];
     const message = form.error
       ? wrap(form.error, inner)
           .slice(0, 3)
           .map((l) => paint("31", l))
       : merge
-        ? [paint("33", "merge lands on main with nobody reviewing the diff.")]
-        : [dim("agents: auto or 1-4. budget: US dollars. ← → change deliver.")];
+        ? [
+            paint(
+              "33",
+              clip(
+                "merge lands on main with nobody reviewing the diff.",
+                inner,
+              ),
+            ),
+          ]
+        : wrap(hint, inner)
+            .slice(0, 2)
+            .map((l) => dim(l));
     return box(
       "New request",
       [...rows, "", ...message],
@@ -489,7 +510,9 @@ export function start() {
       ["q", "stop running jobs and quit"],
     ];
     const rows = keys.map(([k, text]) => `${paint("36", pad(k, 10))}${text}`);
-    return box("Keys", rows, 56, rows.length + 2, "36");
+    // Sized to the longest row: a fixed width let new entries spill out of the box.
+    const width = Math.max(...rows.map(vlen)) + 4;
+    return box("Keys", rows, width, rows.length + 2, "36");
   }
 
   function footer(cols: number, todo: Check[]) {
@@ -602,7 +625,8 @@ export function start() {
     popup.forEach((line, i) => {
       overlay += `\x1b[${top + i};${left}H${line}`;
     });
-    out.write(`\x1b[H${frame.join("\n")}${overlay}\x1b[J`);
+    // Erase first: clearing after the popup would wipe the panels below it.
+    out.write(`\x1b[H${frame.join("\n")}\x1b[J${overlay}`);
   }
 
   function pump() {
