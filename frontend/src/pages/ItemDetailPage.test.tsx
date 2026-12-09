@@ -98,6 +98,36 @@ describe("ItemDetailPage", () => {
     expect(screen.queryByText("Movement recorded.")).not.toBeInTheDocument();
   });
 
+  it("shows low-stock and status badges on the summary", async () => {
+    renderApp(
+      "/items/1",
+      {
+        [`GET ${ITEM_PATH}`]: () => makeItem({ is_low_stock: true, is_active: false }),
+        [`GET ${MOVEMENTS_PATH}`]: () => page([]),
+      },
+      CLERK_USER,
+    );
+
+    const lowStock = await screen.findByText("Low stock", { selector: "dt" });
+    expect(lowStock.parentElement).toHaveTextContent("Yes");
+    expect(screen.getByText("Inactive")).toBeInTheDocument();
+  });
+
+  it("renders the ledger as a table with numeric columns", async () => {
+    renderApp(
+      "/items/1",
+      {
+        [`GET ${ITEM_PATH}`]: () => makeItem(),
+        [`GET ${MOVEMENTS_PATH}`]: () => page([ledgerEntry({ note: "Delivery" })]),
+      },
+      CLERK_USER,
+    );
+
+    const table = await screen.findByRole("table");
+    expect(within(table).getByRole("columnheader", { name: "Balance" })).toHaveClass("text-right");
+    expect(within(table).getByRole("cell", { name: "Delivery" })).toBeInTheDocument();
+  });
+
   it("shows field errors from the API next to the fields", async () => {
     const user = userEvent.setup();
     renderApp(

@@ -3,6 +3,15 @@ import { ApiError, type FieldErrors } from "../api/client.ts";
 import { listActiveSuppliers, recordMovement, type RequestBody } from "../api/inventory.ts";
 import useApi from "../hooks/useApi.ts";
 import ErrorMessage, { type DisplayableError } from "./ErrorMessage.tsx";
+import { Alert, AlertDescription } from "./ui/alert.tsx";
+import { Button } from "./ui/button.tsx";
+import { Card, CardContent, CardHeader, CardTitle } from "./ui/card.tsx";
+import { Input } from "./ui/input.tsx";
+import { Label } from "./ui/label.tsx";
+
+const SELECT_CLASS =
+  "h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 dark:bg-input/30";
+const FIELD_CLASS = "flex flex-col gap-2";
 
 interface MovementFormValues {
   kind: string;
@@ -72,85 +81,102 @@ export default function MovementForm({ itemId, onRecorded }: MovementFormProps) 
   }
 
   return (
-    <form className="movement-form" aria-label="Record movement" onSubmit={handleSubmit}>
-      <h2>Record movement</h2>
-
-      <div className="field">
-        <label htmlFor="movement-kind">Kind</label>
-        <select
-          id="movement-kind"
-          value={form.kind}
-          onChange={(e) => update("kind", e.target.value)}
-        >
-          {KINDS.map((kind) => (
-            <option key={kind.value} value={kind.value}>
-              {kind.label}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <div className="field">
-        <label htmlFor="movement-quantity">Quantity</label>
-        <input
-          id="movement-quantity"
-          type="number"
-          step="1"
-          // Adjustments are signed; receive and issue must be positive.
-          min={isAdjust ? undefined : 1}
-          required
-          value={form.quantity}
-          onChange={(e) => update("quantity", e.target.value)}
-        />
-      </div>
-
-      <div className="field">
-        <label htmlFor="movement-note">{isAdjust ? "Note (required)" : "Note"}</label>
-        <input
-          id="movement-note"
-          type="text"
-          maxLength={255}
-          required={isAdjust}
-          value={form.note}
-          onChange={(e) => update("note", e.target.value)}
-        />
-      </div>
-
-      {isReceive && (
-        <>
-          <div className="field">
-            <label htmlFor="movement-supplier">Supplier</label>
+    <Card>
+      <form aria-label="Record movement" onSubmit={handleSubmit}>
+        <CardHeader>
+          <CardTitle className="text-xl">Record movement</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <div className={FIELD_CLASS}>
+            <Label htmlFor="movement-kind">Kind</Label>
             <select
-              id="movement-supplier"
-              value={form.supplier}
-              onChange={(e) => update("supplier", e.target.value)}
+              className={SELECT_CLASS}
+              id="movement-kind"
+              value={form.kind}
+              onChange={(e) => update("kind", e.target.value)}
             >
-              <option value="">No supplier</option>
-              {suppliers.data?.results.map((supplier) => (
-                <option key={supplier.id} value={supplier.id}>
-                  {supplier.name}
+              {KINDS.map((kind) => (
+                <option key={kind.value} value={kind.value}>
+                  {kind.label}
                 </option>
               ))}
             </select>
           </div>
-          {suppliers.error && <ErrorMessage error={suppliers.error} />}
-        </>
-      )}
 
-      {error?.fieldErrors ? (
-        <ul className="field-errors">
-          {Object.entries(error.fieldErrors).map(([field, messages]) => (
-            <li key={field}>{`${FIELD_LABELS[field] ?? field}: ${[messages].flat().join(" ")}`}</li>
-          ))}
-        </ul>
-      ) : (
-        <ErrorMessage error={error} />
-      )}
-      {saved && <p role="status">Movement recorded.</p>}
+          <div className={FIELD_CLASS}>
+            <Label htmlFor="movement-quantity">Quantity</Label>
+            <Input
+              id="movement-quantity"
+              type="number"
+              step="1"
+              // Adjustments are signed; receive and issue must be positive.
+              min={isAdjust ? undefined : 1}
+              required
+              value={form.quantity}
+              onChange={(e) => update("quantity", e.target.value)}
+            />
+          </div>
 
-      <button type="submit" disabled={submitting}>
-        {submitting ? "Recording…" : "Record movement"}
-      </button>
-    </form>
+          <div className={FIELD_CLASS}>
+            <Label htmlFor="movement-note">{isAdjust ? "Note (required)" : "Note"}</Label>
+            <Input
+              id="movement-note"
+              type="text"
+              maxLength={255}
+              required={isAdjust}
+              value={form.note}
+              onChange={(e) => update("note", e.target.value)}
+            />
+          </div>
+
+          {isReceive && (
+            <>
+              <div className={FIELD_CLASS}>
+                <Label htmlFor="movement-supplier">Supplier</Label>
+                <select
+                  className={SELECT_CLASS}
+                  id="movement-supplier"
+                  value={form.supplier}
+                  onChange={(e) => update("supplier", e.target.value)}
+                >
+                  <option value="">No supplier</option>
+                  {suppliers.data?.results.map((supplier) => (
+                    <option key={supplier.id} value={supplier.id}>
+                      {supplier.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {suppliers.error && <ErrorMessage error={suppliers.error} />}
+            </>
+          )}
+
+          {error?.fieldErrors ? (
+            <Alert variant="destructive">
+              <AlertDescription>
+                <ul className="list-disc pl-5">
+                  {Object.entries(error.fieldErrors).map(([field, messages]) => (
+                    <li
+                      key={field}
+                    >{`${FIELD_LABELS[field] ?? field}: ${[messages].flat().join(" ")}`}</li>
+                  ))}
+                </ul>
+              </AlertDescription>
+            </Alert>
+          ) : (
+            <ErrorMessage error={error} />
+          )}
+          {saved && (
+            <p role="status" className="text-sm text-muted-foreground">
+              Movement recorded.
+            </p>
+          )}
+
+          <Button type="submit" disabled={submitting} className="self-start">
+            {submitting ? "Recording…" : "Record movement"}
+          </Button>
+        </CardContent>
+      </form>
+    </Card>
   );
 }
