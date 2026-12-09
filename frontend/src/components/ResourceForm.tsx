@@ -87,9 +87,7 @@ export default function ResourceForm({
                     />{" "}
                     {field.label}
                   </Label>
-                  {message && (
-                    <span className="field-error text-sm text-destructive">{message}</span>
-                  )}
+                  {message && <span className="text-sm text-destructive">{message}</span>}
                 </div>
               );
             }
@@ -113,7 +111,7 @@ export default function ResourceForm({
                     aria-invalid={message ? true : undefined}
                   />
                 )}
-                {message && <span className="field-error text-sm text-destructive">{message}</span>}
+                {message && <span className="text-sm text-destructive">{message}</span>}
               </div>
             );
           })}

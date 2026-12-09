@@ -2,9 +2,8 @@
 @import "tw-animate-css";
 
 /*
- * shadcn/ui theme. Values are mapped from styles/tokens.css so the migrated
- * UI keeps the current look. tokens.css stays the source for the old CSS
- * until the migration finishes.
+ * Tailwind and shadcn/ui theme. Components live in src/components/ui and read
+ * these variables. This file is the only place for colours and radius.
  */
 :root {
   --background: #fafaf9; /* --color-page */

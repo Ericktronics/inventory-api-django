@@ -152,7 +152,7 @@ flowchart TD
 | `src/hooks/` | `useApi.ts` data-loading hook |
 | `src/pages/` | one component per route; most have a `*.test.tsx` next to them |
 | `src/components/` | shared UI; `StaffOnly` mirrors backend permissions for display only |
-| `src/styles/` | plain CSS: `tokens.css` (custom properties for colour, type, spacing), `base.css` (shell, tables, forms, buttons), `lists.css`, `item-pages.css` |
+| `src/index.css` | Tailwind entry point and shadcn/ui theme variables (colour, radius); components in `src/components/ui/` |
 | `src/test/` | Vitest setup and fetch stubs |
 
 The UI only hides controls that the backend would refuse anyway. The backend enforces every
