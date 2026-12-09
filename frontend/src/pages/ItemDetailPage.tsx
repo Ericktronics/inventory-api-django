@@ -35,7 +35,11 @@ function ItemSummary({ item, canEdit }: { item: Item; canEdit: boolean }) {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">{item.name}</h1>
         {canEdit && (
-          <Link className={buttonVariants({ variant: "outline" })} to={`/items/${item.id}/edit`}>
+          <Link
+            // Base link rules are unlayered and would override the button colour and underline.
+            className={buttonVariants({ variant: "outline" }) + " !text-foreground !no-underline"}
+            to={`/items/${item.id}/edit`}
+          >
             Edit
           </Link>
         )}

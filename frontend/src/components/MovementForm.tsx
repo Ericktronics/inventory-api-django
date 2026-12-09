@@ -11,7 +11,10 @@ import { Label } from "./ui/label.tsx";
 
 const SELECT_CLASS =
   "h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 dark:bg-input/30";
-const FIELD_CLASS = "flex flex-col gap-2";
+// Base form rules cap forms at 480px and centre labels; override them so fields fill the card.
+const FORM_CLASS = "!max-w-none w-full text-left";
+const FIELD_CLASS = "flex w-full flex-col gap-2 text-left";
+const LABEL_CLASS = "items-start text-left";
 
 interface MovementFormValues {
   kind: string;
@@ -82,13 +85,15 @@ export default function MovementForm({ itemId, onRecorded }: MovementFormProps) 
 
   return (
     <Card>
-      <form aria-label="Record movement" onSubmit={handleSubmit}>
+      <form aria-label="Record movement" className={FORM_CLASS} onSubmit={handleSubmit}>
         <CardHeader>
           <CardTitle className="text-xl">Record movement</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className={FIELD_CLASS}>
-            <Label htmlFor="movement-kind">Kind</Label>
+            <Label htmlFor="movement-kind" className={LABEL_CLASS}>
+              Kind
+            </Label>
             <select
               className={SELECT_CLASS}
               id="movement-kind"
@@ -104,7 +109,9 @@ export default function MovementForm({ itemId, onRecorded }: MovementFormProps) 
           </div>
 
           <div className={FIELD_CLASS}>
-            <Label htmlFor="movement-quantity">Quantity</Label>
+            <Label htmlFor="movement-quantity" className={LABEL_CLASS}>
+              Quantity
+            </Label>
             <Input
               id="movement-quantity"
               type="number"
@@ -118,7 +125,9 @@ export default function MovementForm({ itemId, onRecorded }: MovementFormProps) 
           </div>
 
           <div className={FIELD_CLASS}>
-            <Label htmlFor="movement-note">{isAdjust ? "Note (required)" : "Note"}</Label>
+            <Label htmlFor="movement-note" className={LABEL_CLASS}>
+              {isAdjust ? "Note (required)" : "Note"}
+            </Label>
             <Input
               id="movement-note"
               type="text"
@@ -132,7 +141,9 @@ export default function MovementForm({ itemId, onRecorded }: MovementFormProps) 
           {isReceive && (
             <>
               <div className={FIELD_CLASS}>
-                <Label htmlFor="movement-supplier">Supplier</Label>
+                <Label htmlFor="movement-supplier" className={LABEL_CLASS}>
+                  Supplier
+                </Label>
                 <select
                   className={SELECT_CLASS}
                   id="movement-supplier"
