@@ -4,6 +4,7 @@ import { join } from "node:path";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parseRequest, pickNames } from "../factory.ts";
+import { renderPr, splitContinuation } from "../lib/pr.ts";
 import {
   box,
   composeRequest,
@@ -196,4 +197,22 @@ test("saved jobs come back; cut-off jobs become failed; disk runs are merged", (
   } finally {
     rmSync(dir, { recursive: true });
   }
+});
+
+test("a continued run's pull request is titled by the original request", () => {
+  const request = continuation(REPORT)?.request;
+  const original = continuation(REPORT)?.title;
+  assert.ok(request);
+  const { title, body } = renderPr(
+    "## Summary\n\n<!-- factory:summary -->\n",
+    { request, tasks: [] },
+    "20260101000000",
+  );
+  assert.equal(title, `factory: ${original}`);
+  assert.match(
+    body,
+    /Continues an unfinished run\. The tasks that were finished/,
+  );
+  assert.match(body, /Still to do: b-item \(Item pages\)/);
+  assert.equal(splitContinuation("plain request").original, "plain request");
 });

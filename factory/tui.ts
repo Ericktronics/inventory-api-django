@@ -5,6 +5,7 @@
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { CONTINUE_MIDDLE, CONTINUE_PREFIX } from "./lib/pr.ts";
 
 const here = import.meta.dirname;
 const root = path.dirname(here);
@@ -229,8 +230,8 @@ export function continuation(report: string) {
     return last ? [`Reviewer feedback on ${id}: ${last}`] : [];
   });
   const request = [
-    `Continue an unfinished request: ${original}`,
-    `The tasks that were finished are already in this branch. Still to do: ${left.map((m) => `${m[1]} (${m[3]})`).join("; ")}.`,
+    `${CONTINUE_PREFIX}${original}`,
+    `${CONTINUE_MIDDLE.trim()} Still to do: ${left.map((m) => `${m[1]} (${m[3]})`).join("; ")}.`,
     ...feedback,
   ]
     .join(" ")
