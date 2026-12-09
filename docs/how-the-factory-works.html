@@ -89,9 +89,8 @@
 <nav><div class="in">
   <a href="#idea">1 · The idea</a><a href="#request">2 · The request</a><a href="#setup">3 · The setup</a>
   <a href="#run">4 · A run</a><a href="#board">5 · The board</a><a href="#loop">6 · Agent loop</a>
-  <a href="#submit">7 · Submit</a><a href="#review">8 · Review</a><a href="#talk">9 · Talking &amp; locks</a>
-  <a href="#money">10 · Money</a><a href="#fail">11 · When it breaks</a><a href="#deliver">12 · Delivery</a>
-  <a href="#safe">13 · Safety</a><a href="#cmd">14 · Commands</a>
+  <a href="#gates">7 · Gates</a><a href="#talk">8 · Talking &amp; locks</a><a href="#money">9 · Money</a>
+  <a href="#safe">10 · Safety</a><a href="#cmd">11 · Commands</a>
 </div></nav>
 
 <main>
@@ -132,24 +131,34 @@
   <p class="lead">A plain text file. A few optional lines on top, then your wish in normal sentences.</p>
 
   <figure class="fig">
-  <svg viewBox="0 0 780 280" role="img" aria-label="Request file anatomy">
-    <rect x="10" y="10" width="390" height="260" rx="10" fill="#1f2430"/>
+  <svg viewBox="0 0 780 300" role="img" aria-label="Request file anatomy">
+    <rect x="10" y="10" width="390" height="280" rx="10" fill="#1f2430"/>
     <text x="28" y="44" style="fill:#9ad;font-family:monospace">agents: 2</text>
     <text x="28" y="68" style="fill:#9ad;font-family:monospace">budget: 5</text>
-    <text x="28" y="92" style="fill:#9ad;font-family:monospace">deliver: pr</text>
-    <text x="28" y="130" style="fill:#eee;font-family:monospace">Add a page that lists items</text>
-    <text x="28" y="150" style="fill:#eee;font-family:monospace">sold in the last 30 days...</text>
-    <text x="28" y="190" style="fill:#c9a;font-family:monospace">--- plan ---</text>
-    <text x="28" y="210" style="fill:#c9a;font-family:monospace">[{"id":"sales-api", ...}]</text>
-    <rect class="box am" x="440" y="22" width="330" height="82"/><text class="h" x="454" y="46">Header (optional)</text><text class="s" x="454" y="66">agents: 1–4 or "auto"</text><text class="s" x="454" y="82">budget: max US dollars to spend</text><text class="s" x="454" y="98">deliver: none · branch · pr · merge</text>
-    <rect class="box gr" x="440" y="114" width="330" height="62"/><text class="h" x="454" y="138">The wish (required)</text><text class="s" x="454" y="158">Plain words. What you want built.</text>
-    <rect class="box pu" x="440" y="186" width="330" height="76"/><text class="h" x="454" y="210">A plan (optional)</text><text class="s" x="454" y="230">Tasks already split up, e.g. by a stronger</text><text class="s" x="454" y="246">model. If present, the factory skips planning.</text>
-    <path class="ar" d="M400 58 H438"/><path class="ar" d="M400 145 H438"/><path class="ar" d="M400 205 H438"/>
+    <text x="28" y="92" style="fill:#9ad;font-family:monospace">model: claude-sonnet-5-5</text>
+    <text x="28" y="116" style="fill:#9ad;font-family:monospace">deliver: pr</text>
+    <text x="28" y="154" style="fill:#eee;font-family:monospace">Add a page that lists items</text>
+    <text x="28" y="174" style="fill:#eee;font-family:monospace">sold in the last 30 days...</text>
+    <text x="28" y="214" style="fill:#c9a;font-family:monospace">--- plan ---</text>
+    <text x="28" y="234" style="fill:#c9a;font-family:monospace">[{"id":"sales-api", ...}]</text>
+    <rect class="box am" x="440" y="22" width="330" height="100"/><text class="h" x="454" y="46">Header (optional)</text><text class="s" x="454" y="66">agents: 1–4 or "auto"</text><text class="s" x="454" y="82">budget: max US dollars to spend</text><text class="s" x="454" y="98">model: a Claude model id (default: config.json)</text><text class="s" x="454" y="114">deliver: none · branch · pr · merge</text>
+    <rect class="box gr" x="440" y="132" width="330" height="62"/><text class="h" x="454" y="156">The wish (required)</text><text class="s" x="454" y="176">Plain words. What you want built.</text>
+    <rect class="box pu" x="440" y="204" width="330" height="76"/><text class="h" x="454" y="228">A plan (optional)</text><text class="s" x="454" y="248">Tasks already split up, e.g. by a stronger</text><text class="s" x="454" y="264">model. If present, the factory skips planning.</text>
+    <path class="ar" d="M400 70 H438"/><path class="ar" d="M400 163 H438"/><path class="ar" d="M400 223 H438"/>
   </svg>
   <figcaption>Each task in a plan has an <code>id</code>, <code>title</code>, <code>description</code> and an optional <code>after</code> list.</figcaption>
   </figure>
 
   <div class="tip">The agents run on a <b>small, cheap model</b> (Haiku by default), so the better the plan's descriptions, the better the result. Vague tasks get vague code.</div>
+
+  <h3>Three ways to hand it in</h3>
+  <p>All three end in the same <code>run</code> command, so a run behaves the same whichever you use.</p>
+  <ul>
+    <li><b>The terminal UI form (<code>n</code>).</b> Fill in the request, agents, budget, model and delivery; the form writes the header lines for you. It checks the text with the same parser <code>run</code> uses, saves it as <code>factory/inbox/processed/&lt;time&gt;-tui.txt</code>, and queues the job. It lives there because that folder is where every handled request ends up, and it is gitignored. The form has no plan field: a request from the form is planned by an agent unless you type a <code>--- plan ---</code> section into the text.</li>
+    <li><b>The inbox folder.</b> Drop a <code>.txt</code> file in <code>factory/inbox/</code>. The terminal UI picks it up (or <code>node factory/factory.ts watch</code> does, if you use that instead of the UI), moves it to <code>inbox/processed/</code>, and runs it. Use this to hand in a file with a plan written beforehand.</li>
+    <li><b>One file, by hand.</b> <code>node factory/factory.ts run request.txt</code> runs a file directly. Several files in a row work too, if all but the last say <code>deliver: merge</code>. The ready-made requests in <code>factory/requests/</code> and <code>factory/examples/</code> are meant for this.</li>
+  </ul>
+  <p><b>Who writes the plan?</b> If the file has a <code>--- plan ---</code> section, whoever wrote the file did, for example you, or Claude Code planning in your session. If it has none, the first agent to claim work becomes the planner and splits the request into tasks, on the same model as the rest of the run. It gets three attempts. After that, the run fails as "planning-failed".</p>
 </section>
 
 <!-- 3 -->
@@ -285,33 +294,10 @@
 </section>
 
 <!-- 7 -->
-<section id="submit">
-  <h2><span class="n">7</span>Submitting: the builder's last step</h2>
-  <p class="lead">"bus submit" is a checkpoint with several automatic questions. Failing any one sends the builder back to fix it.</p>
+<section id="gates">
+  <h2><span class="n">7</span>The gates: the factory's quality bar</h2>
+  <p class="lead">The checks a task must pass when a builder submits it, again when a reviewer approves it, and once more in the final check.</p>
 
-  <figure class="fig">
-  <svg viewBox="0 0 780 440" role="img" aria-label="Submit flow">
-    <rect class="box bl" x="20" y="6" width="250" height="36"/><text class="c h" x="145" y="29">bus submit "summary"</text>
-    <path class="ar" d="M145 42 V58"/>
-    <rect class="box gy" x="20" y="58" width="250" height="42"/><text class="c" x="145" y="84">Everything committed?</text>
-    <rect class="box gy" x="20" y="120" width="250" height="42"/><text class="c" x="145" y="146">Rebase on integration: conflicts?</text>
-    <rect class="box gy" x="20" y="182" width="250" height="42"/><text class="c" x="145" y="208">Empty, or AI tag in a commit?</text>
-    <rect class="box gy" x="20" y="244" width="250" height="42"/><text class="c" x="145" y="270">Run ALL gates (tests, lint…)</text>
-    <rect class="box gr" x="20" y="306" width="250" height="42"/><text class="c" x="145" y="332">Push task branch to the hub</text>
-    <rect class="box am" x="20" y="368" width="250" height="52"/><text class="c h" x="145" y="392">State → "review"</text><text class="c s" x="145" y="410">locks released, team told</text>
-    <path class="ar" d="M145 100 V120"/><path class="ar" d="M145 162 V182"/><path class="ar" d="M145 224 V244"/><path class="ar" d="M145 286 V306"/><path class="ar" d="M145 348 V368"/>
-    <text class="s" x="152" y="115">yes</text><text class="s" x="152" y="177">none</text><text class="s" x="152" y="239">clean</text><text class="s" x="152" y="301">pass</text>
-    <rect class="box rd" x="350" y="58" width="410" height="42"/><text x="362" y="84">"uncommitted changes: commit them first"</text>
-    <rect class="box rd" x="350" y="120" width="410" height="42"/><text x="362" y="140">Conflict posted to everyone; builder fixes it,</text><text class="s" x="362" y="156">continues the rebase, submits again</text>
-    <rect class="box rd" x="350" y="182" width="410" height="42"/><text x="362" y="208">"reword it without that line" / "nothing to submit"</text>
-    <rect class="box rd" x="350" y="244" width="410" height="42"/><text x="362" y="264">"gate failed: &lt;command&gt;" + last 4000 characters</text><text class="s" x="362" y="280">of the output, so the builder can see why</text>
-    <path class="arr" d="M270 79 H348"/><path class="arr" d="M270 141 H348"/><path class="arr" d="M270 203 H348"/><path class="arr" d="M270 265 H348"/>
-    <text class="s" x="350" y="330">Every refusal returns the builder to work with a clear message.</text>
-    <text class="s" x="350" y="350">The builder doesn't run the gates itself first; submit does it.</text>
-  </svg>
-  </figure>
-
-  <h3>The gates: the factory's quality bar</h3>
   <figure class="fig">
   <table>
     <tr><th>#</th><th>Gate</th><th>What it protects</th></tr>
@@ -328,37 +314,8 @@
 </section>
 
 <!-- 8 -->
-<section id="review">
-  <h2><span class="n">8</span>Review and merge</h2>
-  <p class="lead">A different engineer opens the work, tests it, and either approves or sends it back.</p>
-
-  <figure class="fig">
-  <svg viewBox="0 0 780 400" role="img" aria-label="Approve flow">
-    <rect class="box am" x="20" y="10" width="220" height="50"/><text class="c h" x="130" y="32">Peer reviews</text><text class="c s" x="130" y="50">diff, tests, screenshots</text>
-    <rect class="box rd" x="300" y="10" width="220" height="50"/><text class="c h" x="410" y="32">bus reject "why"</text><text class="c s" x="410" y="50">feedback saved, attempts +1</text>
-    <rect class="box gr" x="580" y="10" width="180" height="50"/><text class="c h" x="670" y="32">bus approve "note"</text><text class="c s" x="670" y="50">note: what I ran / saw</text>
-    <path class="ar" d="M240 35 H298"/><path class="ar" d="M240 28 C270 -6 560 -6 578 28" style="stroke:#1f9d6b"/>
-    <path class="ar" d="M670 60 V84"/>
-    <rect class="box gy" x="540" y="84" width="220" height="42"/><text class="c" x="650" y="110">Rebase on newest integration</text>
-    <rect class="box gy" x="540" y="146" width="220" height="42"/><text class="c" x="650" y="172">Run ALL gates again</text>
-    <rect class="box gy" x="540" y="208" width="220" height="42"/><text class="c" x="650" y="234">Push to integration</text>
-    <rect class="box gr" x="540" y="270" width="220" height="50"/><text class="c h" x="650" y="292">Task is "done" ✔</text><text class="c s" x="650" y="310">locks freed, team told</text>
-    <path class="ar" d="M650 126 V146"/><path class="ar" d="M650 188 V208"/><path class="ar" d="M650 250 V270"/>
-    <rect class="box rd" x="20" y="120" width="440" height="42"/><text x="32" y="146">Conflict on rebase → task returns to its author</text>
-    <rect class="box rd" x="20" y="180" width="440" height="42"/><text x="32" y="206">A gate fails now (after merging with others' work) → returned</text>
-    <rect class="box am" x="20" y="240" width="440" height="60"/><text x="32" y="264">Push refused because a peer merged first?</text><text class="s" x="32" y="284">Rebase and re-check again (up to 3 times).</text>
-    <path class="arr" d="M540 105 H462"/><path class="arr" d="M540 167 H462" style="stroke:#d6453d"/><path class="ard" d="M540 229 H462"/>
-    <text class="s" x="20" y="340">Why rerun the gates? Two pieces of work can each pass alone and still break each other.</text>
-    <text class="s" x="20" y="360">"Merge" here means joining the shared integration branch, not your real main.</text>
-  </svg>
-  </figure>
-
-  <div class="tip g"><b>Reviewers must show evidence.</b> The reviewer is told that reading the diff is not enough to approve: they must run the tests, and for visible UI changes take screenshots and open them. The approve note has to say what was run and what was seen.</div>
-</section>
-
-<!-- 9 -->
 <section id="talk">
-  <h2><span class="n">9</span>How agents talk and avoid collisions</h2>
+  <h2><span class="n">8</span>How agents talk and avoid collisions</h2>
   <p class="lead">A shared message log plus "do not disturb" signs on files.</p>
 
   <figure class="fig">
@@ -383,9 +340,9 @@
   <div class="tip">Messages from peers are <i>information</i>. The agents are told they never override the rules or the assigned task.</div>
 </section>
 
-<!-- 10 -->
+<!-- 9 -->
 <section id="money">
-  <h2><span class="n">10</span>Money: a hard ceiling</h2>
+  <h2><span class="n">9</span>Money: a hard ceiling</h2>
   <p class="lead">The run is given a dollar budget. Each session gets a slice of it, and the total can never be exceeded.</p>
 
   <figure class="fig">
@@ -409,68 +366,9 @@
   </div>
 </section>
 
-<!-- 11 -->
-<section id="fail">
-  <h2><span class="n">11</span>When something goes wrong</h2>
-  <p class="lead">The factory expects breakage and has a response for each kind.</p>
-
-  <figure class="fig">
-  <table>
-    <tr><th>What goes wrong</th><th>What the factory does</th></tr>
-    <tr><td>A gate fails on submit</td><td>Builder sees the failing command and output, fixes it, submits again.</td></tr>
-    <tr><td>Two tasks edit the same file</td><td>Second editor is refused and told who holds it. A rebase conflict is posted to everyone and returned to the author.</td></tr>
-    <tr><td>Reviewer rejects</td><td>Task goes back to <b>open</b> with the reviewer's notes; attempts +1. After 3 attempts it's <b>failed</b>.</td></tr>
-    <tr><td>An agent crashes or vanishes (no heartbeat for 90 s)</td><td>Its claim is dropped, locks freed, task requeued.</td></tr>
-    <tr><td>A session runs over 30 minutes</td><td>Killed. Counts as an unfinished attempt.</td></tr>
-    <tr><td>Planner can't produce a plan</td><td>After 3 tries the run stops as "planning-failed".</td></tr>
-    <tr><td>Budget runs out</td><td>No new sessions start; the run stops.</td></tr>
-    <tr><td>You press Ctrl-C</td><td>All agent boxes are removed.</td></tr>
-  </table>
-  </figure>
-
-  <figure class="fig">
-  <svg viewBox="0 0 780 130" role="img" aria-label="Run outcomes">
-    <rect class="box gr" x="10" y="20" width="230" height="80"/><text class="c h" x="125" y="50">success</text><text class="c s" x="125" y="72">every task is done</text>
-    <rect class="box am" x="275" y="20" width="230" height="80"/><text class="c h" x="390" y="50">incomplete</text><text class="c s" x="390" y="72">some tasks failed or blocked</text><text class="c s" x="390" y="88">by a failed one</text>
-    <rect class="box rd" x="540" y="20" width="230" height="80"/><text class="c h" x="655" y="50">planning-failed / budget</text><text class="c s" x="655" y="72">stopped before enough</text><text class="c s" x="655" y="88">work was finished</text>
-  </svg>
-  <figcaption>Only a clean final verification lets the run deliver anything.</figcaption>
-  </figure>
-</section>
-
-<!-- 12 -->
-<section id="deliver">
-  <h2><span class="n">12</span>Delivery: how the result reaches you</h2>
-  <p class="lead">You choose how far the factory goes on its own.</p>
-
-  <figure class="fig">
-  <svg viewBox="0 0 780 330" role="img" aria-label="Delivery ladder">
-    <rect class="box gy" x="10" y="14" width="750" height="62"/><text class="h" x="26" y="40">deliver: none</text><text class="s" x="26" y="60">Nothing leaves the sandbox. Bring code over yourself with "collect".</text>
-    <rect class="box bl" x="10" y="88" width="750" height="62"/><text class="h" x="26" y="114">deliver: branch</text><text class="s" x="26" y="134">Creates a local branch factory/&lt;run id&gt; in your repo. Nothing is pushed.</text>
-    <rect class="box am" x="10" y="162" width="750" height="62"/><text class="h" x="26" y="188">deliver: pr</text><text class="s" x="26" y="208">Also pushes that branch and opens a pull request (needs the GitHub CLI). You review and merge.</text>
-    <rect class="box rd" x="10" y="236" width="750" height="76"/><text class="h" x="26" y="262">deliver: merge</text><text class="s" x="26" y="282">Opens the PR, waits for GitHub's checks to pass, then merges it with nobody reading the diff</text><text class="s" x="26" y="300">(uses "gh pr merge --admin"). Only starts from a clean main that matches origin/main.</text>
-    <path class="ar" d="M740 80 V86" /><path class="ar" d="M740 154 V160"/><path class="ar" d="M740 228 V234"/>
-  </svg>
-  <figcaption>Each step down gives the factory more power. Nothing is ever pushed straight to main, except through the merged pull request.</figcaption>
-  </figure>
-
-  <div class="tip r"><b>Know the risk with "merge".</b> The gates catch broken code; they can't judge design or whether the request was fully met. Use "pr" when you want to read the changes first.</div>
-
-  <h3>Chaining several requests</h3>
-  <figure class="fig">
-  <svg viewBox="0 0 780 100" role="img" aria-label="Chain">
-    <rect class="box bl" x="10" y="20" width="200" height="56"/><text class="c h" x="110" y="44">request 1</text><text class="c s" x="110" y="62">deliver: merge</text>
-    <rect class="box bl" x="290" y="20" width="200" height="56"/><text class="c h" x="390" y="44">request 2</text><text class="c s" x="390" y="62">starts from what 1 merged</text>
-    <rect class="box bl" x="570" y="20" width="200" height="56"/><text class="c h" x="670" y="44">request 3</text><text class="c s" x="670" y="62">any delivery you like</text>
-    <path class="ar" d="M210 48 H288"/><path class="ar" d="M490 48 H568"/>
-  </svg>
-  <figcaption>If one run fails, the chain stops there. All but the last must use <code>deliver: merge</code>.</figcaption>
-  </figure>
-</section>
-
-<!-- 13 -->
+<!-- 10 -->
 <section id="safe">
-  <h2><span class="n">13</span>Safety: what keeps it contained</h2>
+  <h2><span class="n">10</span>Safety: what keeps it contained</h2>
   <p class="lead">The agents run with permissions switched off, so the box itself is the wall.</p>
 
   <figure class="fig">
@@ -490,9 +388,9 @@
   </div>
 </section>
 
-<!-- 14 -->
+<!-- 11 -->
 <section id="cmd">
-  <h2><span class="n">14</span>Commands you will actually type</h2>
+  <h2><span class="n">11</span>Commands you will actually type</h2>
   <p class="lead">Run these from the repo root. Needs Docker and Node 24.</p>
 <pre>just factory-start                                    # the easy way: opens the terminal UI (below)
 node factory/factory.ts start                         # the same, without just
@@ -518,7 +416,7 @@ node factory/factory.ts pr &lt;run id&gt;                    # push + open pull 
   <p>One screen replaces the manual steps. It runs the same <code>run</code> command underneath, one request at a time.</p>
   <ul>
     <li><b>Preflight panel.</b> Lists everything the factory needs: Node 24+, git, the inbox folder it watches (made if missing), Docker running, the image built, <code>factory/.env</code> and an API key, <code>gh</code> installed and logged in, and a clean <code>main</code> for merge delivery. A missing item turns red and the right panel explains how to fix it. When a key in the UI fixes it, that key shows on the row: <code>b</code> builds the image, <code>g</code> runs <code>gh auth login</code>.</li>
-    <li><b>New request.</b> Press <code>n</code> and fill in the request, agents, budget and delivery. Delivery defaults to <code>pr</code>; <code>merge</code> shows a warning because nobody reviews the diff. A hint under the fields explains the selected one: <b>agents</b> is how many containers work at once (1-4, or <code>auto</code>), so it sets speed; <b>budget</b> is the spending ceiling for the whole run in US dollars, so it sets the maximum cost. More agents finish sooner but do not make a run cheaper. If setup is missing, nothing is queued and your text is kept.</li>
+    <li><b>New request.</b> Press <code>n</code> and fill in the request, agents, budget, model and delivery. The model picker (<code>←</code> <code>→</code>) offers default (the model in <code>config.json</code>), haiku, sonnet and opus; a choice adds a <code>model:</code> line to the request, and the agents use it for the whole run. Delivery defaults to <code>pr</code>; <code>merge</code> shows a warning because nobody reviews the diff. A hint under the fields explains the selected one: <b>agents</b> is how many containers work at once (1-4, or <code>auto</code>), so it sets speed; <b>budget</b> is the spending ceiling for the whole run in US dollars, so it sets the maximum cost. More agents finish sooner but do not make a run cheaper. If setup is missing, nothing is queued and your text is kept.</li>
     <li><b>Jobs and logs.</b> Jobs queue and run one at a time with a spinner and a clock. The right panel wraps the log of the selected job; <code>PgUp</code> / <code>PgDn</code> scroll it. <code>s</code> shows status, and <code>c</code> / <code>p</code> collect a branch or open a pull request. <code>f</code> switches to the free fake rehearsal, <code>?</code> lists every key and <code>q</code> stops running jobs and quits.</li>
     <li><b>The inbox.</b> The UI also watches <code>factory/inbox/</code>, the folder <code>watch</code> reads. A <code>.txt</code> file dropped there is taken once it has stopped changing for 3 seconds, moved to <code>inbox/processed/</code>, and queued like a request from <code>n</code>. A file that does not parse shows up as a failed job with the reason. If setup is missing, the file stays in the inbox and the UI says what is missing. Use either <code>start</code> or <code>watch</code>, not both: they do not see each other.</li>
     <li><b>Saved jobs.</b> The list is kept in <code>factory/runs/jobs.json</code> (the last 50 jobs, 200 log lines each; <code>runs/</code> is gitignored). It is written on every state change and on quit, and read at startup together with unfinished runs found in <code>runs/*/report.md</code>. A job that was queued or running when you quit comes back as <code>failed</code>, because quitting stops its containers. <code>x</code> removes the selected job from the list; its run files and volume stay.</li>

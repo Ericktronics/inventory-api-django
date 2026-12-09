@@ -6,6 +6,7 @@ import test from "node:test";
 import { parseRequest, pickNames } from "../factory.ts";
 import { renderPr, splitContinuation } from "../lib/pr.ts";
 import {
+  MODELS,
   box,
   composeRequest,
   continuation,
@@ -215,4 +216,16 @@ test("a continued run's pull request is titled by the original request", () => {
   );
   assert.match(body, /Still to do: b-item \(Item pages\)/);
   assert.equal(splitContinuation("plain request").original, "plain request");
+});
+
+test("the model picker adds a model header only when one is chosen", () => {
+  const form = { ...newForm(), request: "x" };
+  assert.doesNotMatch(composeRequest(form), /model:/);
+  const text = composeRequest({ ...form, model: "claude-opus-5-5" });
+  assert.match(
+    text,
+    /^agents: auto\nbudget: 5\nmodel: claude-opus-5-5\ndeliver: pr/,
+  );
+  assert.equal(parseRequest(text).model, "claude-opus-5-5");
+  assert.ok(MODELS.every((m) => !m.id || /^claude-[a-z0-9-]+$/.test(m.id)));
 });

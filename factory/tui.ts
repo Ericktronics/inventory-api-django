@@ -20,18 +20,28 @@ export interface Form {
   request: string;
   agents: string;
   budget: string;
+  // "" keeps the model from config.json.
+  model: string;
   deliver: string;
 }
 export const newForm = (): Form => ({
   request: "",
   agents: "auto",
   budget: "5",
+  model: "",
   deliver: "pr",
 });
+// What the model picker offers. A bigger model costs more per task and may need fewer retries.
+export const MODELS = [
+  { label: "default", id: "" },
+  { label: "haiku", id: "claude-haiku-5-5" },
+  { label: "sonnet", id: "claude-sonnet-5-5" },
+  { label: "opus", id: "claude-opus-5-5" },
+];
 // Single line only: a pasted newline would arrive as Enter and submit the form.
 export const composeRequest = (f: Form) =>
   `agents: ${f.agents.trim() || "auto"}\nbudget: ${f.budget.trim() || "5"}\n` +
-  `deliver: ${f.deliver}\n\n${f.request.trim()}\n`;
+  `${f.model ? `model: ${f.model}\n` : ""}deliver: ${f.deliver}\n\n${f.request.trim()}\n`;
 
 // What one job needs from the machine. `needs` says whether a check matters for that job.
 export interface Plan {
@@ -206,7 +216,7 @@ const STATE_COLOR: Record<State, string> = {
   done: "32",
   failed: "31",
 };
-const FIELDS = ["request", "agents", "budget", "deliver"] as const;
+const FIELDS = ["request", "agents", "budget", "model", "deliver"] as const;
 
 const mark = (state: State) =>
   state === "running"
@@ -467,6 +477,10 @@ export function start() {
             ? paint(d === "merge" ? "1;41" : "7", ` ${d} `)
             : dim(` ${d} `),
         ).join("");
+      } else if (name === "model") {
+        shown = MODELS.map((m) =>
+          m.id === value ? paint("7", ` ${m.label} `) : dim(` ${m.label} `),
+        ).join("");
       } else {
         const tail =
           value.length > room ? `…${value.slice(-(room - 1))}` : value;
@@ -482,6 +496,8 @@ export function start() {
         "How many agents work at once, 1-4, or auto to let the planner choose. More is faster, not cheaper.",
       budget:
         "Spending ceiling for the whole run, in US dollars. When it is used up, no new sessions start and the run stops.",
+      model:
+        "Which Claude model the agents use. default is the model in config.json (haiku). A bigger one costs more per task and may need fewer retries. ← → to change.",
       deliver:
         "none: keep it in the factory. branch: local branch. pr: push and open a pull request. merge: land on main. ← → to change.",
     }[FIELDS[form.field] ?? "request"];
@@ -891,14 +907,31 @@ export function start() {
       form = undefined;
       draft = undefined;
     } else if (key === "\r") submit();
-    else if (key === "\t" || key === "\x1b[B") f.field = (f.field + 1) % 4;
-    else if (key === "\x1b[A" || key === "\x1b[Z") f.field = (f.field + 3) % 4;
+    else if (key === "\t" || key === "\x1b[B")
+      f.field = (f.field + 1) % FIELDS.length;
+    else if (key === "\x1b[A" || key === "\x1b[Z")
+      f.field = (f.field + FIELDS.length - 1) % FIELDS.length;
     else if (name === "deliver" && (key === "\x1b[C" || key === "\x1b[D")) {
       const at = DELIVERIES.indexOf(f.values.deliver);
       f.values.deliver =
         DELIVERIES[(at + (key === "\x1b[C" ? 1 : 3)) % 4] ?? "pr";
-    } else if (key === "\x7f") f.values[name] = f.values[name].slice(0, -1);
-    else if (name !== "deliver" && !key.startsWith("\x1b"))
+    } else if (name === "model" && (key === "\x1b[C" || key === "\x1b[D")) {
+      const at = Math.max(
+        0,
+        MODELS.findIndex((m) => m.id === f.values.model),
+      );
+      f.values.model =
+        MODELS[
+          (at + (key === "\x1b[C" ? 1 : MODELS.length - 1)) % MODELS.length
+        ]?.id ?? "";
+    } else if (key === "\x7f") {
+      if (name !== "deliver" && name !== "model")
+        f.values[name] = f.values[name].slice(0, -1);
+    } else if (
+      name !== "deliver" &&
+      name !== "model" &&
+      !key.startsWith("\x1b")
+    )
       f.values[name] += key.replace(/[\x00-\x1f\x7f]/g, "");
     f.error = "";
     draw();
