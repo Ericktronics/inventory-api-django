@@ -52,6 +52,18 @@ const run = (cmd: string, args: string[]) =>
 const git = (...args: string[]) =>
   spawnSync("git", ["-C", root, ...args], { encoding: "utf8" }).stdout.trim();
 
+// The folder the UI watches for dropped requests. Made if it is missing, as `watch` does.
+function inboxReady() {
+  const inbox = path.join(here, "inbox");
+  try {
+    fs.mkdirSync(inbox, { recursive: true });
+    fs.accessSync(inbox, fs.constants.R_OK | fs.constants.W_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function preflight(): Check[] {
   const envFile = path.join(here, ".env");
   const hasEnv = fs.existsSync(envFile);
@@ -75,6 +87,11 @@ function preflight(): Check[] {
       "git repository",
       run("git", ["-C", root, "rev-parse", "HEAD"]),
       "Run from a git checkout with at least one commit.",
+    ),
+    check(
+      "inbox folder",
+      inboxReady(),
+      "factory/inbox/ is watched for .txt requests: create it and make it writable (mkdir -p factory/inbox).",
     ),
     check(
       "docker running",
@@ -508,6 +525,7 @@ export function start() {
       ["b", "build the Docker image"],
       ["g", "log in to GitHub"],
       ["r", "recheck preflight and show setup"],
+      ["inbox", "a .txt dropped in factory/inbox/ is queued"],
       ["q", "stop running jobs and quit"],
     ];
     const rows = keys.map(([k, text]) => `${paint("36", pad(k, 10))}${text}`);
@@ -546,6 +564,7 @@ export function start() {
     const left = ` ${keys.map(([k, t]) => `${paint("1;36", k)} ${dim(t)}`).join("  ")}`;
     const chips = [
       branch ? dim(branch) : "",
+      dim("inbox: factory/inbox/"),
       fake ? paint("1;30;43", " FAKE ") : "",
       todo.length ? paint("1;37;41", ` setup ${todo.length} `) : "",
     ]
@@ -608,7 +627,12 @@ export function start() {
       .map((e, i) => jobRow(e, first + i === selected, lw - 4));
     const jobs = box(
       `Jobs (${entries.length})`,
-      jobRows.length ? jobRows : [dim("No jobs yet. Press n.")],
+      jobRows.length
+        ? jobRows
+        : wrap(
+            "No jobs yet. Press n, or drop a .txt file in factory/inbox/.",
+            lw - 4,
+          ).map(dim),
       lw,
       jobsHeight,
       form || help ? "90" : "36",
@@ -735,6 +759,76 @@ export function start() {
           form.error = error instanceof Error ? error.message : String(error);
         draw();
       });
+  }
+
+  // The same folder `watch` reads: a .txt dropped in factory/inbox/ becomes a queued job. A file
+  // is taken only once it has stopped changing, and moved first so a bad one is not retried.
+  let polling = false;
+  let waiting = "";
+  async function pollInbox() {
+    if (polling || quitting || form) return;
+    polling = true;
+    try {
+      const inbox = path.join(here, "inbox");
+      const name = fs
+        .readdirSync(inbox)
+        .sort()
+        .find(
+          (n) =>
+            n.endsWith(".txt") &&
+            Date.now() - fs.statSync(path.join(inbox, n)).mtimeMs > 3000,
+        );
+      if (!name) return void (waiting = "");
+      const text = fs.readFileSync(path.join(inbox, name), "utf8");
+      const { parseRequest } = await import("./factory.ts");
+      let job: ReturnType<typeof parseRequest> | undefined;
+      let error = "";
+      try {
+        job = parseRequest(text);
+      } catch (e) {
+        error = e instanceof Error ? e.message : String(e);
+      }
+      // Setup problems are fixable, so the file stays where it is until they are.
+      const todo = missing((checks = preflight()), {
+        fake,
+        deliver: job?.deliver ?? "none",
+      });
+      if (job && todo.length) {
+        if (waiting !== name)
+          note(
+            `Inbox: ${name} waits for setup (${todo.map((c) => c.label).join(", ")}).`,
+          );
+        waiting = name;
+        return;
+      }
+      waiting = "";
+      const dir = path.join(inbox, "processed");
+      fs.mkdirSync(dir, { recursive: true });
+      const file = path.join(dir, `${Date.now()}-${name}`);
+      fs.renameSync(path.join(inbox, name), file);
+      entries.push({
+        title: (job?.request ?? text).trim().replace(/\s+/g, " ").slice(0, 60),
+        file,
+        state: job ? "queued" : "failed",
+        fake,
+        scroll: 0,
+        log: job
+          ? [`queued from inbox/${name}: deliver ${job.deliver}`]
+          : [`inbox/${name}: ${error}`],
+        ...(job ? {} : { endedAt: Date.now() }),
+      });
+      save();
+      note(
+        job
+          ? `Inbox: queued ${name}.`
+          : `Inbox: ${name} is not valid: ${error}`,
+      );
+      pump();
+    } catch {
+      // the folder may be missing or a file may vanish mid-read: try again next time
+    } finally {
+      polling = false;
+    }
   }
 
   // gh login and docker builds need the real terminal, so hand it over for a moment.
@@ -874,6 +968,7 @@ export function start() {
   setInterval(() => {
     if (entries.some((e) => e.state === "running")) draw();
   }, 150).unref();
+  setInterval(() => void pollInbox(), 2000).unref();
   process.stdin.setRawMode(true);
   process.stdin.resume();
   process.stdin.setEncoding("utf8");

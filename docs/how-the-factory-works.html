@@ -158,14 +158,14 @@
   <p class="lead">Your computer is the boss. The real work happens inside sealed boxes.</p>
 
   <figure class="fig">
-  <svg viewBox="0 0 780 420" role="img" aria-label="Architecture of a run">
-    <rect x="8" y="8" width="764" height="404" rx="14" fill="#fbfaf6" stroke="#b9b3a2" stroke-width="2" stroke-dasharray="6 5"/>
+  <svg viewBox="0 0 780 480" role="img" aria-label="Architecture of a run">
+    <rect x="8" y="8" width="764" height="464" rx="14" fill="#fbfaf6" stroke="#b9b3a2" stroke-width="2" stroke-dasharray="6 5"/>
     <text class="h" x="22" y="32">Your computer (the "host")</text>
     <rect class="box bl" x="24" y="48" width="200" height="104"/><text class="c h" x="124" y="76">factory.ts</text><text class="c s" x="124" y="96">the conductor: starts the</text><text class="c s" x="124" y="112">run, watches, collects</text><text class="c s" x="124" y="128">the result</text>
     <rect class="box gy" x="24" y="176" width="200" height="70"/><text class="c h" x="124" y="204">Your repo (git)</text><text class="c s" x="124" y="224">only committed work is used</text>
     <rect class="box gy" x="24" y="268" width="200" height="60"/><text class="c h" x="124" y="294">runs/&lt;id&gt;/</text><text class="c s" x="124" y="312">logs + report.md</text>
 
-    <rect x="270" y="44" width="480" height="360" rx="12" fill="#f1ecff" stroke="#7a4fd6" stroke-width="2"/>
+    <rect x="270" y="44" width="480" height="420" rx="12" fill="#f1ecff" stroke="#7a4fd6" stroke-width="2"/>
     <text class="h" x="284" y="68">Docker (the sealed boxes)</text>
     <rect class="box am" x="290" y="84" width="440" height="108"/><text class="h" x="304" y="108">Shared volume</text>
     <rect class="box w" x="304" y="120" width="190" height="56" style="fill:#fff;stroke:#d98a00"/><text class="c h" x="399" y="144">hub.git</text><text class="c s" x="399" y="162">shared copy of the code</text>
@@ -174,12 +174,14 @@
     <rect class="box gr" x="440" y="224" width="130" height="80"/><text class="c h" x="505" y="252">Agent linus</text><text class="c s" x="505" y="272">own container</text><text class="c s" x="505" y="288">Claude + tools</text>
     <rect class="box rd" x="590" y="224" width="140" height="80"/><text class="c h" x="660" y="252">Verifier</text><text class="c s" x="660" y="272">fresh box at the end;</text><text class="c s" x="660" y="288">no credential</text>
     <path class="ard" d="M355 224 V192"/><path class="ard" d="M505 224 V192"/><path class="ard" d="M660 224 V192"/>
-    <text class="s" x="290" y="336">Agents never touch your files or GitHub.</text><text class="s" x="290" y="354">They only read and write the shared volume.</text>
-    <text class="s" x="290" y="378">(Up to 4 agents, named at random from a list.)</text>
+    <path class="ard" d="M355 304 V332"/><path class="ard" d="M505 304 V332"/><path class="ard" d="M660 304 V332"/>
+    <rect class="box" x="290" y="332" width="440" height="66" style="fill:#e8f3fb;stroke:#2b7bb9"/><text class="h" x="304" y="356">Cache volume (factory-cache)</text><text class="s" x="304" y="378">npm and uv downloads. Kept between runs; every box mounts it.</text>
+    <text class="s" x="290" y="422">Agents never touch your files or GitHub.</text><text class="s" x="290" y="440">They only read and write the shared volume and the cache.</text>
+    <text class="s" x="290" y="458">(Up to 4 agents, named at random from a list.)</text>
     <path class="ar" d="M224 100 H288"/><path class="ar" d="M124 176 V154" /><text class="s" x="232" y="92">starts</text>
-    <path class="ard" d="M290 392 H226 V330"/>
+    <path class="ard" d="M290 412 H226 V330"/>
   </svg>
-  <figcaption>The conductor bundles your latest <i>commit</i> into the shared volume, starts the agent boxes, then waits.</figcaption>
+  <figcaption>The conductor bundles your latest <i>commit</i> into the shared volume, starts the agent boxes, then waits. The cache volume is separate: it outlives the run.</figcaption>
   </figure>
   <h3>A shared download cache</h3>
   <p>Every box mounts one more Docker volume, <code>factory-cache</code>, where npm and uv keep what they download. The boxes themselves stay fresh and separate, but a gate's <code>npm ci</code> reads packages from this cache instead of the internet, so repeat installs are fast (in a test: 19 s cold, 7 s warm, and it works with no network). Both tools check cached files against the lockfile hashes. To empty it, run <code>docker volume rm factory-cache</code>.</p>
@@ -515,9 +517,10 @@ node factory/factory.ts pr &lt;run id&gt;                    # push + open pull 
   <h3>The terminal UI: <code>start</code></h3>
   <p>One screen replaces the manual steps. It runs the same <code>run</code> command underneath, one request at a time.</p>
   <ul>
-    <li><b>Preflight panel.</b> Lists everything the factory needs: Node 24+, git, Docker running, the image built, <code>factory/.env</code> and an API key, <code>gh</code> installed and logged in, and a clean <code>main</code> for merge delivery. A missing item turns red and the right panel explains how to fix it. When a key in the UI fixes it, that key shows on the row: <code>b</code> builds the image, <code>g</code> runs <code>gh auth login</code>.</li>
+    <li><b>Preflight panel.</b> Lists everything the factory needs: Node 24+, git, the inbox folder it watches (made if missing), Docker running, the image built, <code>factory/.env</code> and an API key, <code>gh</code> installed and logged in, and a clean <code>main</code> for merge delivery. A missing item turns red and the right panel explains how to fix it. When a key in the UI fixes it, that key shows on the row: <code>b</code> builds the image, <code>g</code> runs <code>gh auth login</code>.</li>
     <li><b>New request.</b> Press <code>n</code> and fill in the request, agents, budget and delivery. Delivery defaults to <code>pr</code>; <code>merge</code> shows a warning because nobody reviews the diff. A hint under the fields explains the selected one: <b>agents</b> is how many containers work at once (1-4, or <code>auto</code>), so it sets speed; <b>budget</b> is the spending ceiling for the whole run in US dollars, so it sets the maximum cost. More agents finish sooner but do not make a run cheaper. If setup is missing, nothing is queued and your text is kept.</li>
     <li><b>Jobs and logs.</b> Jobs queue and run one at a time with a spinner and a clock. The right panel wraps the log of the selected job; <code>PgUp</code> / <code>PgDn</code> scroll it. <code>s</code> shows status, and <code>c</code> / <code>p</code> collect a branch or open a pull request. <code>f</code> switches to the free fake rehearsal, <code>?</code> lists every key and <code>q</code> stops running jobs and quits.</li>
+    <li><b>The inbox.</b> The UI also watches <code>factory/inbox/</code>, the folder <code>watch</code> reads. A <code>.txt</code> file dropped there is taken once it has stopped changing for 3 seconds, moved to <code>inbox/processed/</code>, and queued like a request from <code>n</code>. A file that does not parse shows up as a failed job with the reason. If setup is missing, the file stays in the inbox and the UI says what is missing. Use either <code>start</code> or <code>watch</code>, not both: they do not see each other.</li>
     <li><b>Saved jobs.</b> The list is kept in <code>factory/runs/jobs.json</code> (the last 50 jobs, 200 log lines each; <code>runs/</code> is gitignored). It is written on every state change and on quit, and read at startup together with unfinished runs found in <code>runs/*/report.md</code>. A job that was queued or running when you quit comes back as <code>failed</code>, because quitting stops its containers. <code>x</code> removes the selected job from the list; its run files and volume stay.</li>
     <li><b>Continue a run.</b> Select a job with tasks left, including one from an earlier session, and press <code>u</code> twice. The UI refuses if your working tree has uncommitted changes. Otherwise it runs <code>collect</code> into <code>factory/&lt;id&gt;</code> (unless that branch exists), checks it out, and opens the form with a request that names the unfinished tasks and the reviewers' last feedback. Agents cannot read host paths, so everything they need is in that text. The pull request that run opens is titled and summarized from the original request, with the tasks left and the reviewer feedback in a second paragraph.</li>
   </ul>
