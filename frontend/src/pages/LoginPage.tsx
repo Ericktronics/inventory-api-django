@@ -53,7 +53,9 @@ export default function LoginPage() {
         <CardContent>
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div className="grid gap-2">
-              <Label htmlFor="login-username">Username</Label>
+              <Label htmlFor="login-username" className="justify-start text-left">
+                Username
+              </Label>
               <Input
                 id="login-username"
                 name="username"
@@ -64,7 +66,9 @@ export default function LoginPage() {
               />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="login-password">Password</Label>
+              <Label htmlFor="login-password" className="justify-start text-left">
+                Password
+              </Label>
               <Input
                 id="login-password"
                 name="password"
