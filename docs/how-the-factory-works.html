@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the Software Factory Works — a plain-English tour</title>
+<style>
+  :root {
+    --bg:#f7f5f0; --card:#fff; --ink:#1f2430; --mute:#5d6577; --line:#d9d4c7;
+    --blue:#2f6fed; --blue-l:#e4edff; --green:#1f9d6b; --green-l:#dff5ea;
+    --amber:#d98a00; --amber-l:#fff1d6; --red:#d6453d; --red-l:#fde4e2;
+    --purple:#7a4fd6; --purple-l:#eee6ff; --grey-l:#eceae3;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+    font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  header { background:linear-gradient(135deg,#4a2a8c,#7a4fd6); color:#fff; padding:56px 24px 48px; }
+  header .in, main, footer { max-width:920px; margin:0 auto; }
+  header h1 { margin:0 0 8px; font-size:clamp(28px,5vw,42px); line-height:1.15; }
+  header p { margin:0; font-size:19px; opacity:.92; max-width:700px; }
+  nav { position:sticky; top:0; z-index:5; background:#fffdf8ee; backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line); overflow-x:auto; white-space:nowrap; }
+  nav .in { max-width:920px; margin:0 auto; padding:8px 24px; display:flex; gap:6px; }
+  nav a { color:var(--ink); text-decoration:none; font-size:14px; padding:4px 10px; border-radius:99px; background:var(--grey-l); }
+  nav a:hover { background:var(--purple-l); }
+  main { padding:8px 24px 64px; }
+  section { margin-top:56px; scroll-margin-top:60px; }
+  h2 { font-size:28px; margin:0 0 4px; }
+  h2 .n { display:inline-block; background:var(--purple); color:#fff; width:36px; height:36px;
+    border-radius:50%; text-align:center; line-height:36px; font-size:18px; margin-right:10px; vertical-align:3px; }
+  h3 { margin:28px 0 6px; font-size:20px; }
+  p.lead { color:var(--mute); margin:4px 0 16px; font-size:18px; }
+  .fig { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin:16px 0; }
+  .fig svg { width:100%; height:auto; display:block; }
+  .fig figcaption, .cap { color:var(--mute); font-size:14px; margin-top:8px; text-align:center; }
+  .tip { border-left:5px solid var(--amber); background:var(--amber-l); padding:12px 16px; border-radius:0 10px 10px 0; margin:16px 0; }
+  .tip.g { border-color:var(--green); background:var(--green-l); }
+  .tip.r { border-color:var(--red); background:var(--red-l); }
+  .words { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:12px; }
+  .words div { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; font-size:15px; }
+  .words b { display:block; font-size:16px; }
+  table { border-collapse:collapse; width:100%; font-size:15px; background:var(--card); }
+  th, td { border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { background:var(--grey-l); }
+  code { background:var(--grey-l); padding:1px 6px; border-radius:5px; font-size:.9em; }
+  pre { background:#1f2430; color:#eee; padding:14px 16px; border-radius:10px; overflow-x:auto; font-size:14px; line-height:1.5; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:640px){ .two{grid-template-columns:1fr;} }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+  .card h4 { margin:0 0 6px; } .bad h4 { color:var(--red); } .good h4 { color:var(--green); }
+  .card ol, .card ul { margin:0; padding-left:20px; font-size:15px; }
+  footer { padding:0 24px 48px; color:var(--mute); font-size:14px; }
+
+  svg text { font:14px system-ui,sans-serif; fill:#1f2430; }
+  svg .s { font-size:12px; fill:#5d6577; }
+  svg .h { font-weight:700; font-size:15px; }
+  svg .w { fill:#fff; }
+  svg .box { stroke-width:2; rx:10; }
+  svg .bl { fill:var(--blue-l); stroke:var(--blue); }
+  svg .gr { fill:var(--green-l); stroke:var(--green); }
+  svg .am { fill:var(--amber-l); stroke:var(--amber); }
+  svg .rd { fill:var(--red-l); stroke:var(--red); }
+  svg .pu { fill:var(--purple-l); stroke:var(--purple); }
+  svg .gy { fill:var(--grey-l); stroke:#9a9483; }
+  svg .ar { stroke:#4a5163; stroke-width:2; fill:none; marker-end:url(#ah); }
+  svg .ard { stroke:#4a5163; stroke-width:2; fill:none; stroke-dasharray:6 5; marker-end:url(#ah); }
+  svg .arr { stroke:var(--red); stroke-width:2; fill:none; marker-end:url(#ahr); }
+  svg .arg { stroke:var(--green); stroke-width:2; fill:none; marker-end:url(#ahg); }
+  svg .life { stroke:#b9b3a2; stroke-width:2; stroke-dasharray:4 5; }
+  svg .dot { fill:var(--purple); }
+  svg text.c { text-anchor:middle; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4a5163"/></marker>
+    <marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d6453d"/></marker>
+    <marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f9d6b"/></marker>
+  </defs>
+</svg>
+
+<header><div class="in">
+  <h1>How the Software Factory Works</h1>
+  <p>You write what you want in plain words. A small team of AI engineers, each in its own sealed box, plans it, builds it, reviews each other's work and hands you the result. This page shows how, with pictures.</p>
+</div></header>
+
+<nav><div class="in">
+  <a href="#idea">1 · The idea</a><a href="#request">2 · The request</a><a href="#setup">3 · The setup</a>
+  <a href="#run">4 · A run</a><a href="#board">5 · The board</a><a href="#loop">6 · Agent loop</a>
+  <a href="#submit">7 · Submit</a><a href="#review">8 · Review</a><a href="#talk">9 · Talking &amp; locks</a>
+  <a href="#money">10 · Money</a><a href="#fail">11 · When it breaks</a><a href="#deliver">12 · Delivery</a>
+  <a href="#safe">13 · Safety</a><a href="#cmd">14 · Commands</a>
+</div></nav>
+
+<main>
+
+<!-- 1 -->
+<section id="idea">
+  <h2><span class="n">1</span>The idea</h2>
+  <p class="lead">A tiny software company that lives inside your computer.</p>
+  <p>Picture a workshop. A customer drops a <b>job ticket</b> in the in-tray. A <b>planner</b> cuts it into small jobs and pins them to a <b>whiteboard</b>. Two or more <b>engineers</b> each grab a job, build it, and pass it to a colleague for <b>review</b>. Only work that passes every <b>quality check</b> goes into the final product. At the end you get a report and a ready-made proposal.</p>
+
+  <figure class="fig">
+  <svg viewBox="0 0 780 230" role="img" aria-label="Workshop analogy">
+    <rect class="box bl" x="8" y="40" width="130" height="90"/><text class="c h" x="73" y="72">Job ticket</text><text class="c s" x="73" y="92">a .txt file in</text><text class="c s" x="73" y="108">factory/inbox/</text>
+    <rect class="box pu" x="168" y="40" width="130" height="90"/><text class="c h" x="233" y="72">Planner</text><text class="c s" x="233" y="92">splits it into</text><text class="c s" x="233" y="108">small tasks</text>
+    <rect class="box am" x="328" y="40" width="130" height="90"/><text class="c h" x="393" y="72">Whiteboard</text><text class="c s" x="393" y="92">the "board": who</text><text class="c s" x="393" y="108">does what</text>
+    <rect class="box gr" x="488" y="40" width="130" height="90"/><text class="c h" x="553" y="72">Engineers</text><text class="c s" x="553" y="92">build, then review</text><text class="c s" x="553" y="108">each other</text>
+    <rect class="box rd" x="648" y="40" width="122" height="90"/><text class="c h" x="709" y="72">Quality gate</text><text class="c s" x="709" y="92">all checks must</text><text class="c s" x="709" y="108">pass</text>
+    <path class="ar" d="M138 85 H166"/><path class="ar" d="M298 85 H326"/><path class="ar" d="M458 85 H486"/><path class="ar" d="M618 85 H646"/>
+    <rect class="box gy" x="248" y="160" width="290" height="50"/><text class="c h" x="393" y="182">Result: report + a branch you can merge</text><text class="c s" x="393" y="199">(or an automatic pull request)</text>
+    <path class="ar" d="M709 130 V185 H540"/>
+  </svg>
+  </figure>
+
+  <h3>Words you will see</h3>
+  <div class="words">
+    <div><b>Agent</b>One AI engineer (a Claude Code session). Named ada, linus, grace, alan.</div>
+    <div><b>Container</b>A sealed box (Docker) one agent lives in. It can't see your files.</div>
+    <div><b>Board</b>A shared file that records every task, who owns it, and what it costs.</div>
+    <div><b>Hub</b>A private copy of the code that all agents push to and pull from.</div>
+    <div><b>Gate</b>An automatic check (tests, formatting…). Failing one stops the work.</div>
+    <div><b>Integration</b>The branch where approved work piles up.</div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section id="request">
+  <h2><span class="n">2</span>The request: what you hand in</h2>
+  <p class="lead">A plain text file. A few optional lines on top, then your wish in normal sentences.</p>
+
+  <figure class="fig">
+  <svg viewBox="0 0 780 280" role="img" aria-label="Request file anatomy">
+    <rect x="10" y="10" width="390" height="260" rx="10" fill="#1f2430"/>
+    <text x="28" y="44" style="fill:#9ad;font-family:monospace">agents: 2</text>
+    <text x="28" y="68" style="fill:#9ad;font-family:monospace">budget: 5</text>
+    <text x="28" y="92" style="fill:#9ad;font-family:monospace">deliver: pr</text>
+    <text x="28" y="130" style="fill:#eee;font-family:monospace">Add a page that lists items</text>
+    <text x="28" y="150" style="fill:#eee;font-family:monospace">sold in the last 30 days...</text>
+    <text x="28" y="190" style="fill:#c9a;font-family:monospace">--- plan ---</text>
+    <text x="28" y="210" style="fill:#c9a;font-family:monospace">[{"id":"sales-api", ...}]</text>
+    <rect class="box am" x="440" y="22" width="330" height="82"/><text class="h" x="454" y="46">Header (optional)</text><text class="s" x="454" y="66">agents: 1–4 or "auto"</text><text class="s" x="454" y="82">budget: max US dollars to spend</text><text class="s" x="454" y="98">deliver: none · branch · pr · merge</text>
+    <rect class="box gr" x="440" y="114" width="330" height="62"/><text class="h" x="454" y="138">The wish (required)</text><text class="s" x="454" y="158">Plain words. What you want built.</text>
+    <rect class="box pu" x="440" y="186" width="330" height="76"/><text class="h" x="454" y="210">A plan (optional)</text><text class="s" x="454" y="230">Tasks already split up, e.g. by a stronger</text><text class="s" x="454" y="246">model. If present, the factory skips planning.</text>
+    <path class="ar" d="M400 58 H438"/><path class="ar" d="M400 145 H438"/><path class="ar" d="M400 205 H438"/>
+  </svg>
+  <figcaption>Each task in a plan has an <code>id</code>, <code>title</code>, <code>description</code> and an optional <code>after</code> list.</figcaption>
+  </figure>
+
+  <div class="tip">The agents run on a <b>small, cheap model</b> (Haiku by default), so the better the plan's descriptions, the better the result. Vague tasks get vague code.</div>
+</section>
+
+<!-- 3 -->
+<section id="setup">
+  <h2><span class="n">3</span>The setup: boxes inside your computer</h2>
+  <p class="lead">Your computer is the boss. The real work happens inside sealed boxes.</p>
+
+  <figure class="fig">
+  <svg viewBox="0 0 780 420" role="img" aria-label="Architecture of a run">
+    <rect x="8" y="8" width="764" height="404" rx="14" fill="#fbfaf6" stroke="#b9b3a2" stroke-width="2" stroke-dasharray="6 5"/>
+    <text class="h" x="22" y="32">Your computer (the "host")</text>
+    <rect class="box bl" x="24" y="48" width="200" height="104"/><text class="c h" x="124" y="76">factory.ts</text><text class="c s" x="124" y="96">the conductor: starts the</text><text class="c s" x="124" y="112">run, watches, collects</text><text class="c s" x="124" y="128">the result</text>
+    <rect class="box gy" x="24" y="176" width="200" height="70"/><text class="c h" x="124" y="204">Your repo (git)</text><text class="c s" x="124" y="224">only committed work is used</text>
+    <rect class="box gy" x="24" y="268" width="200" height="60"/><text class="c h" x="124" y="294">runs/&lt;id&gt;/</text><text class="c s" x="124" y="312">logs + report.md</text>
+
+    <rect x="270" y="44" width="480" height="360" rx="12" fill="#f1ecff" stroke="#7a4fd6" stroke-width="2"/>
+    <text class="h" x="284" y="68">Docker (the sealed boxes)</text>
+    <rect class="box am" x="290" y="84" width="440" height="108"/><text class="h" x="304" y="108">Shared volume</text>
+    <rect class="box w" x="304" y="120" width="190" height="56" style="fill:#fff;stroke:#d98a00"/><text class="c h" x="399" y="144">hub.git</text><text class="c s" x="399" y="162">shared copy of the code</text>
+    <rect class="box w" x="526" y="120" width="190" height="56" style="fill:#fff;stroke:#d98a00"/><text class="c h" x="621" y="144">the board</text><text class="c s" x="621" y="162">tasks, locks, messages</text>
+    <rect class="box gr" x="290" y="224" width="130" height="80"/><text class="c h" x="355" y="252">Agent ada</text><text class="c s" x="355" y="272">own container</text><text class="c s" x="355" y="288">Claude + tools</text>
+    <rect class="box gr" x="440" y="224" width="130" height="80"/><text class="c h" x="505" y="252">Agent linus</text><text class="c s" x="505" y="272">own container</text><text class="c s" x="505" y="288">Claude + tools</text>
+    <rect class="box rd" x="590" y="224" width="140" height="80"/><text class="c h" x="660" y="252">Verifier</text><text class="c s" x="660" y="272">fresh box at the end;</text><text class="c s" x="660" y="288">no credential</text>
+    <path class="ard" d="M355 224 V192"/><path class="ard" d="M505 224 V192"/><path class="ard" d="M660 224 V192"/>
+    <text class="s" x="290" y="336">Agents never touch your files or GitHub.</text><text class="s" x="290" y="354">They only read and write the shared volume.</text>
+    <text class="s" x="290" y="378">(Up to 4 agents, named at random from a list.)</text>
+    <path class="ar" d="M224 100 H288"/><path class="ar" d="M124 176 V154" /><text class="s" x="232" y="92">starts</text>
+    <path class="ard" d="M290 392 H226 V330"/>
+  </svg>
+  <figcaption>The conductor bundles your latest <i>commit</i> into the shared volume, starts the agent boxes, then waits.</figcaption>
+  </figure>
+  <h3>A shared download cache</h3>
+  <p>Every box mounts one more Docker volume, <code>factory-cache</code>, where npm and uv keep what they download. The boxes themselves stay fresh and separate, but a gate's <code>npm ci</code> reads packages from this cache instead of the internet, so repeat installs are fast (in a test: 19 s cold, 7 s warm, and it works with no network). Both tools check cached files against the lockfile hashes. To empty it, run <code>docker volume rm factory-cache</code>.</p>
+</section>
+
+<!-- 4 -->
+<section id="run">
+  <h2><span class="n">4</span>One run, start to finish</h2>
+  <p class="lead">Seven stages. The first and last happen on your computer; the middle happens in the boxes.</p>
+
+  <figure class="fig">
+  <svg viewBox="0 0 780 360" role="img" aria-label="Run stages">
+    <rect class="box bl" x="8" y="20" width="170" height="86"/><circle class="dot" cx="26" cy="38" r="12"/><text class="c w h" x="26" y="43">1</text><text class="c h" x="100" y="46">Seal a copy</text><text class="c s" x="93" y="68">bundle your last commit</text><text class="c s" x="93" y="84">into a new Docker volume</text>
+    <rect class="box pu" x="208" y="20" width="170" height="86"/><circle class="dot" cx="226" cy="38" r="12"/><text class="c w h" x="226" y="43">2</text><text class="c h" x="300" y="46">Plan</text><text class="c s" x="293" y="68">one agent writes tasks</text><text class="c s" x="293" y="84">(skipped if you gave a plan)</text>
+    <rect class="box gr" x="408" y="20" width="170" height="86"/><circle class="dot" cx="426" cy="38" r="12"/><text class="c w h" x="426" y="43">3</text><text class="c h" x="500" y="46">Build</text><text class="c s" x="493" y="68">each agent claims a task</text><text class="c s" x="493" y="84">and works on its own branch</text>
+    <rect class="box am" x="608" y="20" width="162" height="86"/><circle class="dot" cx="626" cy="38" r="12"/><text class="c w h" x="626" y="43">4</text><text class="c h" x="700" y="46">Submit</text><text class="c s" x="689" y="68">auto-checks, then hands</text><text class="c s" x="689" y="84">to a peer</text>
+    <path class="ar" d="M178 63 H206"/><path class="ar" d="M378 63 H406"/><path class="ar" d="M578 63 H606"/>
+    <path class="ar" d="M689 106 V138 H93 V160"/>
+    <rect class="box rd" x="8" y="160" width="170" height="86"/><circle class="dot" cx="26" cy="178" r="12"/><text class="c w h" x="26" y="183">5</text><text class="c h" x="100" y="186">Review</text><text class="c s" x="93" y="208">a peer reads, tests,</text><text class="c s" x="93" y="224">approves or rejects</text>
+    <rect class="box gr" x="208" y="160" width="170" height="86"/><circle class="dot" cx="226" cy="178" r="12"/><text class="c w h" x="226" y="183">6</text><text class="c h" x="300" y="186">Merge</text><text class="c s" x="293" y="208">approved work joins</text><text class="c s" x="293" y="224">the "integration" branch</text>
+    <rect class="box bl" x="408" y="160" width="170" height="86"/><circle class="dot" cx="426" cy="178" r="12"/><text class="c w h" x="426" y="183">7</text><text class="c h" x="500" y="186">Final check</text><text class="c s" x="493" y="208">a clean box reruns all</text><text class="c s" x="493" y="224">gates, writes report.md</text>
+    <rect class="box pu" x="608" y="160" width="162" height="86"/><text class="c h" x="689" y="196">Deliver</text><text class="c s" x="689" y="216">branch / PR / merge</text><text class="c s" x="689" y="232">(your choice)</text>
+    <path class="ar" d="M178 203 H206"/><path class="ar" d="M378 203 H406"/><path class="ar" d="M578 203 H606"/>
+    <path class="arr" d="M93 246 V290 H493 V108"/><text class="s" x="100" y="282" style="fill:#d6453d">rejected? back to the author (stages 3 to 5 repeat)</text>
+    <text class="s" x="8" y="334">Stages 3 to 6 repeat for every task until all are merged, a task fails too many times, or money runs out.</text>
+  </svg>
+  </figure>
+</section>
+
+<!-- 5 -->
+<section id="board">
+  <h2><span class="n">5</span>The board: the whiteboard everyone shares</h2>
+  <p class="lead">Every task is always in exactly one state. The board is how agents avoid stepping on each other.</p>
+
+  <figure class="fig">
+  <svg viewBox="0 0 780 300" role="img" aria-label="Task states">
+    <rect class="box gy" x="10" y="30" width="110" height="52"/><text class="c h" x="65" y="54">open</text><text class="c s" x="65" y="72">waiting for a builder</text>
+    <rect class="box bl" x="160" y="30" width="120" height="52"/><text class="c h" x="220" y="54">claimed</text><text class="c s" x="220" y="72">being built</text>
+    <rect class="box am" x="320" y="30" width="120" height="52"/><text class="c h" x="380" y="54">review</text><text class="c s" x="380" y="72">waiting for a peer</text>
+    <rect class="box pu" x="480" y="30" width="120" height="52"/><text class="c h" x="540" y="54">reviewing</text><text class="c s" x="540" y="72">peer is checking</text>
+    <rect class="box gr" x="650" y="30" width="110" height="52"/><text class="c h" x="705" y="54">done</text><text class="c s" x="705" y="72">merged ✔</text>
+    <path class="ar" d="M120 56 H158"/><path class="ar" d="M280 56 H318"/><path class="ar" d="M440 56 H478"/><path class="arg" d="M600 56 H648"/>
+    <text class="s" x="124" y="48">grab</text><text class="s" x="284" y="48">submit</text><text class="s" x="444" y="48">pick up</text><text class="s" x="604" y="48">approve</text>
+    <path class="arr" d="M540 82 V140 H65 V84"/><text class="s" x="200" y="132" style="fill:#d6453d">reject, or conflict, or gate fails after merge: back to open with notes</text>
+    <rect class="box rd" x="290" y="190" width="200" height="60"/><text class="c h" x="390" y="216">failed</text><text class="c s" x="390" y="236">after 3 attempts (maxAttempts)</text>
+    <path class="arr" d="M390 140 V188"/><text class="s" x="400" y="176" style="fill:#d6453d">3rd rejection</text>
+    <text class="s" x="10" y="282">Anything that depends on a failed task is blocked, so the run ends as "incomplete".</text>
+  </svg>
+  </figure>
+
+  <h3>Tasks can wait for each other</h3>
+  <figure class="fig">
+  <svg viewBox="0 0 780 200" role="img" aria-label="Task dependencies">
+    <rect class="box gr" x="10" y="20" width="170" height="52"/><text class="c h" x="95" y="44">sales-model</text><text class="c s" x="95" y="62">after: []</text>
+    <rect class="box gr" x="10" y="110" width="170" height="52"/><text class="c h" x="95" y="134">docs-update</text><text class="c s" x="95" y="152">after: [] (independent)</text>
+    <rect class="box am" x="260" y="20" width="170" height="52"/><text class="c h" x="345" y="44">sales-api</text><text class="c s" x="345" y="62">after: [sales-model]</text>
+    <rect class="box am" x="510" y="20" width="170" height="52"/><text class="c h" x="595" y="44">sales-page</text><text class="c s" x="595" y="62">after: [sales-api]</text>
+    <path class="ar" d="M180 46 H258"/><path class="ar" d="M430 46 H508"/>
+    <text class="s" x="260" y="104">ada can build sales-model while linus builds docs-update at the same time.</text>
+    <text class="s" x="260" y="124">A task is only taken once everything in its "after" list is done.</text>
+    <text class="s" x="260" y="144">Tasks touching the same files should be one task or chained with "after".</text>
+  </svg>
+  <figcaption>"auto" agents = the widest layer of tasks that can run in parallel (min 2, max 3).</figcaption>
+  </figure>
+</section>
+
+<!-- 6 -->
+<section id="loop">
+  <h2><span class="n">6</span>What each agent does all day</h2>
+  <p class="lead">A simple loop: check the board, take a job, work in a fresh workspace, report cost, repeat.</p>
+
+  <figure class="fig">
+  <svg viewBox="0 0 780 330" role="img" aria-label="Agent loop">
+    <rect class="box bl" x="20" y="30" width="190" height="60"/><text class="c h" x="115" y="56">1 · Look at the board</text><text class="c s" x="115" y="76">anything for me?</text>
+    <rect class="box gy" x="20" y="130" width="190" height="60"/><text class="c h" x="115" y="156">Nothing / all done?</text><text class="c s" x="115" y="176">wait 3 s, or stop</text>
+    <rect class="box am" x="290" y="30" width="190" height="60"/><text class="c h" x="385" y="56">2 · Claim a job</text><text class="c s" x="385" y="76">review first, then build</text>
+    <rect class="box pu" x="560" y="30" width="200" height="60"/><text class="c h" x="660" y="56">3 · Fresh workspace</text><text class="c s" x="660" y="76">new git clone of the hub</text>
+    <rect class="box gr" x="560" y="130" width="200" height="76"/><text class="c h" x="660" y="156">4 · Claude session</text><text class="c s" x="660" y="176">edits files, runs tests,</text><text class="c s" x="660" y="192">uses the bus commands</text>
+    <rect class="box am" x="290" y="130" width="190" height="76"/><text class="c h" x="385" y="156">5 · Settle up</text><text class="c s" x="385" y="176">record cost, free file</text><text class="c s" x="385" y="192">locks, requeue if unfinished</text>
+    <path class="ar" d="M210 60 H288"/><path class="ar" d="M480 60 H558"/><path class="ar" d="M660 90 V128"/><path class="ar" d="M558 168 H482"/>
+    <path class="ar" d="M385 206 V250 H115 V194" style="stroke-dasharray:6 5"/><text class="s" x="140" y="244">loop again</text>
+    <path class="ar" d="M115 90 V128"/>
+    <text class="s" x="20" y="290">Priority: if a task is waiting for review and the author isn't me, review it. Otherwise build the next open task whose dependencies are done.</text>
+    <text class="s" x="20" y="310">An author reviews their own work only if no other engineer is around.</text>
+  </svg>
+  </figure>
+
+  <div class="two">
+    <div class="card good"><h4>What a "Claude session" can use</h4><ul><li>Only four tools: Bash, Read, Edit, Write.</li><li>The <code>bus</code> command to talk and hand over work.</li><li>The repository's <code>CLAUDE.md</code> rules.</li></ul></div>
+    <div class="card bad"><h4>What it is told never to do</h4><ul><li>Run <code>git push</code> (the bus does it).</li><li>Add AI "Co-Authored-By" lines.</li><li>Skip hooks, weaken tests, or edit <code>factory/</code>.</li></ul></div>
+  </div>
+
+  <h3>Three hats, three prompts</h3>
+  <figure class="fig">
+  <svg viewBox="0 0 780 150" role="img" aria-label="Roles">
+    <rect class="box pu" x="10" y="14" width="235" height="116"/><text class="h" x="26" y="40">Plan</text><text class="s" x="26" y="62">Read the code, split the</text><text class="s" x="26" y="78">request into 1–6 small tasks,</text><text class="s" x="26" y="94">save them with "bus plan".</text><text class="s" x="26" y="114">Changes no code.</text>
+    <rect class="box gr" x="262" y="14" width="235" height="116"/><text class="h" x="278" y="40">Build</text><text class="s" x="278" y="62">Implement the task with tests,</text><text class="s" x="278" y="78">commit, then "bus submit".</text><text class="s" x="278" y="94">Fix any feedback from earlier</text><text class="s" x="278" y="114">rejected attempts.</text>
+    <rect class="box am" x="514" y="14" width="236" height="116"/><text class="h" x="530" y="40">Review (QA hat)</text><text class="s" x="530" y="62">Read the diff, run the tests,</text><text class="s" x="530" y="78">look at screenshots for UI.</text><text class="s" x="530" y="94">End with "bus approve" or</text><text class="s" x="530" y="114">"bus reject" plus reasons.</text>
+  </svg>
+  </figure>
+</section>
+
+<!-- 7 -->
+<section id="submit">
+  <h2><span class="n">7</span>Submitting: the builder's last step</h2>
+  <p class="lead">"bus submit" is a checkpoint with several automatic questions. Failing any one sends the builder back to fix it.</p>
+
+  <figure class="fig">
+  <svg viewBox="0 0 780 440" role="img" aria-label="Submit flow">
+    <rect class="box bl" x="20" y="6" width="250" height="36"/><text class="c h" x="145" y="29">bus submit "summary"</text>
+    <path class="ar" d="M145 42 V58"/>
+    <rect class="box gy" x="20" y="58" width="250" height="42"/><text class="c" x="145" y="84">Everything committed?</text>
+    <rect class="box gy" x="20" y="120" width="250" height="42"/><text class="c" x="145" y="146">Rebase on integration: conflicts?</text>
+    <rect class="box gy" x="20" y="182" width="250" height="42"/><text class="c" x="145" y="208">Empty, or AI tag in a commit?</text>
+    <rect class="box gy" x="20" y="244" width="250" height="42"/><text class="c" x="145" y="270">Run ALL gates (tests, lint…)</text>
+    <rect class="box gr" x="20" y="306" width="250" height="42"/><text class="c" x="145" y="332">Push task branch to the hub</text>
+    <rect class="box am" x="20" y="368" width="250" height="52"/><text class="c h" x="145" y="392">State → "review"</text><text class="c s" x="145" y="410">locks released, team told</text>
+    <path class="ar" d="M145 100 V120"/><path class="ar" d="M145 162 V182"/><path class="ar" d="M145 224 V244"/><path class="ar" d="M145 286 V306"/><path class="ar" d="M145 348 V368"/>
+    <text class="s" x="152" y="115">yes</text><text class="s" x="152" y="177">none</text><text class="s" x="152" y="239">clean</text><text class="s" x="152" y="301">pass</text>
+    <rect class="box rd" x="350" y="58" width="410" height="42"/><text x="362" y="84">"uncommitted changes: commit them first"</text>
+    <rect class="box rd" x="350" y="120" width="410" height="42"/><text x="362" y="140">Conflict posted to everyone; builder fixes it,</text><text class="s" x="362" y="156">continues the rebase, submits again</text>
+    <rect class="box rd" x="350" y="182" width="410" height="42"/><text x="362" y="208">"reword it without that line" / "nothing to submit"</text>
+    <rect class="box rd" x="350" y="244" width="410" height="42"/><text x="362" y="264">"gate failed: &lt;command&gt;" + last 4000 characters</text><text class="s" x="362" y="280">of the output, so the builder can see why</text>
+    <path class="arr" d="M270 79 H348"/><path class="arr" d="M270 141 H348"/><path class="arr" d="M270 203 H348"/><path class="arr" d="M270 265 H348"/>
+    <text class="s" x="350" y="330">Every refusal returns the builder to work with a clear message.</text>
+    <text class="s" x="350" y="350">The builder doesn't run the gates itself first; submit does it.</text>
+  </svg>
+  </figure>
+
+  <h3>The gates: the factory's quality bar</h3>
+  <figure class="fig">
+  <table>
+    <tr><th>#</th><th>Gate</th><th>What it protects</th></tr>
+    <tr><td>1</td><td>Backend tests</td><td>The business rules still work</td></tr>
+    <tr><td>2</td><td>Ruff lint + format</td><td>Python code is tidy and consistent</td></tr>
+    <tr><td>3</td><td>Migration check</td><td>Database changes are all recorded</td></tr>
+    <tr><td>4</td><td>API schema validation</td><td>The API's blueprint has no mistakes</td></tr>
+    <tr><td>5</td><td>Frontend lint, tests, build</td><td>The website screens still work and build</td></tr>
+    <tr><td>6</td><td>Bruno tests + staleness check</td><td>The generated API collection is current</td></tr>
+    <tr><td>7</td><td>End-to-end browser tests</td><td>A robot clicking through the real app succeeds</td></tr>
+  </table>
+  <div class="cap">The same list that GitHub's checks run. Defined in <code>factory/config.json</code>.</div>
+  </figure>
+</section>
+
+<!-- 8 -->
+<section id="review">
+  <h2><span class="n">8</span>Review and merge</h2>
+  <p class="lead">A different engineer opens the work, tests it, and either approves or sends it back.</p>
+
+  <figure class="fig">
+  <svg viewBox="0 0 780 400" role="img" aria-label="Approve flow">
+    <rect class="box am" x="20" y="10" width="220" height="50"/><text class="c h" x="130" y="32">Peer reviews</text><text class="c s" x="130" y="50">diff, tests, screenshots</text>
+    <rect class="box rd" x="300" y="10" width="220" height="50"/><text class="c h" x="410" y="32">bus reject "why"</text><text class="c s" x="410" y="50">feedback saved, attempts +1</text>
+    <rect class="box gr" x="580" y="10" width="180" height="50"/><text class="c h" x="670" y="32">bus approve "note"</text><text class="c s" x="670" y="50">note: what I ran / saw</text>
+    <path class="ar" d="M240 35 H298"/><path class="ar" d="M240 28 C270 -6 560 -6 578 28" style="stroke:#1f9d6b"/>
+    <path class="ar" d="M670 60 V84"/>
+    <rect class="box gy" x="540" y="84" width="220" height="42"/><text class="c" x="650" y="110">Rebase on newest integration</text>
+    <rect class="box gy" x="540" y="146" width="220" height="42"/><text class="c" x="650" y="172">Run ALL gates again</text>
+    <rect class="box gy" x="540" y="208" width="220" height="42"/><text class="c" x="650" y="234">Push to integration</text>
+    <rect class="box gr" x="540" y="270" width="220" height="50"/><text class="c h" x="650" y="292">Task is "done" ✔</text><text class="c s" x="650" y="310">locks freed, team told</text>
+    <path class="ar" d="M650 126 V146"/><path class="ar" d="M650 188 V208"/><path class="ar" d="M650 250 V270"/>
+    <rect class="box rd" x="20" y="120" width="440" height="42"/><text x="32" y="146">Conflict on rebase → task returns to its author</text>
+    <rect class="box rd" x="20" y="180" width="440" height="42"/><text x="32" y="206">A gate fails now (after merging with others' work) → returned</text>
+    <rect class="box am" x="20" y="240" width="440" height="60"/><text x="32" y="264">Push refused because a peer merged first?</text><text class="s" x="32" y="284">Rebase and re-check again (up to 3 times).</text>
+    <path class="arr" d="M540 105 H462"/><path class="arr" d="M540 167 H462" style="stroke:#d6453d"/><path class="ard" d="M540 229 H462"/>
+    <text class="s" x="20" y="340">Why rerun the gates? Two pieces of work can each pass alone and still break each other.</text>
+    <text class="s" x="20" y="360">"Merge" here means joining the shared integration branch, not your real main.</text>
+  </svg>
+  </figure>
+
+  <div class="tip g"><b>Reviewers must show evidence.</b> The reviewer is told that reading the diff is not enough to approve: they must run the tests, and for visible UI changes take screenshots and open them. The approve note has to say what was run and what was seen.</div>
+</section>
+
+<!-- 9 -->
+<section id="talk">
+  <h2><span class="n">9</span>How agents talk and avoid collisions</h2>
+  <p class="lead">A shared message log plus "do not disturb" signs on files.</p>
+
+  <figure class="fig">
+  <svg viewBox="0 0 780 330" role="img" aria-label="Message bus and locks">
+    <rect class="box gr" x="20" y="20" width="150" height="48"/><text class="c h" x="95" y="50">ada</text>
+    <rect class="box gr" x="610" y="20" width="150" height="48"/><text class="c h" x="685" y="50">linus</text>
+    <rect class="box am" x="250" y="120" width="280" height="110"/><text class="c h" x="390" y="146">The board (shared)</text><text class="c s" x="390" y="170">message log · task list</text><text class="c s" x="390" y="188">file locks: models.py → ada</text><text class="c s" x="390" y="206">heartbeats (who is alive)</text>
+    <path class="ar" d="M95 68 L300 120"/><text class="s" x="110" y="108">1. edits models.py → auto-locked</text>
+    <path class="ar" d="M685 68 L480 120"/><text class="s" x="520" y="108">2. tries to edit it</text>
+    <path class="arr" d="M480 150 L650 70"/><text class="s" x="600" y="148" style="fill:#d6453d">3. refused: "held by ada"</text>
+    <rect class="box bl" x="20" y="260" width="360" height="52"/><text class="s" x="32" y="282">4. linus posts: "I need models.py, please post when done."</text><text class="s" x="32" y="300">A hook delivers it to ada after her next tool call.</text>
+    <rect class="box gr" x="410" y="260" width="350" height="52"/><text class="s" x="422" y="282">5. ada submits → locks released → linus is free to go.</text><text class="s" x="422" y="300">Or he works on something else meanwhile.</text>
+  </svg>
+  </figure>
+
+  <div class="words">
+    <div><b>bus post</b>Tell everyone (or one peer with <code>--to</code>) what you're doing.</div>
+    <div><b>bus inbox / wait</b>Read new messages, or wait up to 90 s for a reply.</div>
+    <div><b>bus lock</b>Reserve files you'll change via shell (e.g. generated migrations).</div>
+    <div><b>bus status</b>See every task's state and who holds which files.</div>
+  </div>
+  <div class="tip">Messages from peers are <i>information</i>. The agents are told they never override the rules or the assigned task.</div>
+</section>
+
+<!-- 10 -->
+<section id="money">
+  <h2><span class="n">10</span>Money: a hard ceiling</h2>
+  <p class="lead">The run is given a dollar budget. Each session gets a slice of it, and the total can never be exceeded.</p>
+
+  <figure class="fig">
+  <svg viewBox="0 0 780 250" role="img" aria-label="Budget">
+    <text class="h" x="20" y="26">Run budget (default $5)</text>
+    <rect x="20" y="36" width="740" height="40" rx="6" fill="#eceae3" stroke="#9a9483" stroke-width="2"/>
+    <rect x="20" y="36" width="250" height="40" rx="6" fill="#1f9d6b"/><text class="c w h" x="145" y="62">spent</text>
+    <rect x="270" y="36" width="300" height="40" fill="#d98a00"/><text class="c w h" x="420" y="62">reserved (sessions running now)</text>
+    <text class="c h" x="665" y="62">still free</text>
+    <text class="h" x="20" y="116">A new session may start only if</text>
+    <rect class="box bl" x="20" y="128" width="370" height="50"/><text class="c" x="205" y="150">slice = smaller of</text><text class="c s" x="205" y="168">session cap ($4)  and  (budget − spent − reserved)</text>
+    <path class="ar" d="M390 153 H440"/>
+    <rect class="box gr" x="440" y="128" width="320" height="50"/><text class="c h" x="600" y="150">Claude gets --max-budget-usd = slice</text><text class="c s" x="600" y="168">it stops itself at that amount</text>
+    <rect class="box rd" x="20" y="196" width="740" height="44"/><text class="c" x="390" y="224">If a session's real cost is unknown, the factory charges the whole slice, so the ceiling holds.</text>
+  </svg>
+  </figure>
+
+  <div class="two">
+    <div class="card good"><h4>Settings (<code>config.json</code>)</h4><ul><li>Model: claude-haiku-5-5</li><li>Budget: $5 per run, $4 max per session</li><li>Session timeout: 30 minutes</li><li>Max 3 attempts per task</li></ul></div>
+    <div class="card bad"><h4>Ask before starting</h4><ul><li>A live run uses real credentials and plan limits.</li><li>Use <code>--fake</code> to rehearse for free.</li></ul></div>
+  </div>
+</section>
+
+<!-- 11 -->
+<section id="fail">
+  <h2><span class="n">11</span>When something goes wrong</h2>
+  <p class="lead">The factory expects breakage and has a response for each kind.</p>
+
+  <figure class="fig">
+  <table>
+    <tr><th>What goes wrong</th><th>What the factory does</th></tr>
+    <tr><td>A gate fails on submit</td><td>Builder sees the failing command and output, fixes it, submits again.</td></tr>
+    <tr><td>Two tasks edit the same file</td><td>Second editor is refused and told who holds it. A rebase conflict is posted to everyone and returned to the author.</td></tr>
+    <tr><td>Reviewer rejects</td><td>Task goes back to <b>open</b> with the reviewer's notes; attempts +1. After 3 attempts it's <b>failed</b>.</td></tr>
+    <tr><td>An agent crashes or vanishes (no heartbeat for 90 s)</td><td>Its claim is dropped, locks freed, task requeued.</td></tr>
+    <tr><td>A session runs over 30 minutes</td><td>Killed. Counts as an unfinished attempt.</td></tr>
+    <tr><td>Planner can't produce a plan</td><td>After 3 tries the run stops as "planning-failed".</td></tr>
+    <tr><td>Budget runs out</td><td>No new sessions start; the run stops.</td></tr>
+    <tr><td>You press Ctrl-C</td><td>All agent boxes are removed.</td></tr>
+  </table>
+  </figure>
+
+  <figure class="fig">
+  <svg viewBox="0 0 780 130" role="img" aria-label="Run outcomes">
+    <rect class="box gr" x="10" y="20" width="230" height="80"/><text class="c h" x="125" y="50">success</text><text class="c s" x="125" y="72">every task is done</text>
+    <rect class="box am" x="275" y="20" width="230" height="80"/><text class="c h" x="390" y="50">incomplete</text><text class="c s" x="390" y="72">some tasks failed or blocked</text><text class="c s" x="390" y="88">by a failed one</text>
+    <rect class="box rd" x="540" y="20" width="230" height="80"/><text class="c h" x="655" y="50">planning-failed / budget</text><text class="c s" x="655" y="72">stopped before enough</text><text class="c s" x="655" y="88">work was finished</text>
+  </svg>
+  <figcaption>Only a clean final verification lets the run deliver anything.</figcaption>
+  </figure>
+</section>
+
+<!-- 12 -->
+<section id="deliver">
+  <h2><span class="n">12</span>Delivery: how the result reaches you</h2>
+  <p class="lead">You choose how far the factory goes on its own.</p>
+
+  <figure class="fig">
+  <svg viewBox="0 0 780 330" role="img" aria-label="Delivery ladder">
+    <rect class="box gy" x="10" y="14" width="750" height="62"/><text class="h" x="26" y="40">deliver: none</text><text class="s" x="26" y="60">Nothing leaves the sandbox. Bring code over yourself with "collect".</text>
+    <rect class="box bl" x="10" y="88" width="750" height="62"/><text class="h" x="26" y="114">deliver: branch</text><text class="s" x="26" y="134">Creates a local branch factory/&lt;run id&gt; in your repo. Nothing is pushed.</text>
+    <rect class="box am" x="10" y="162" width="750" height="62"/><text class="h" x="26" y="188">deliver: pr</text><text class="s" x="26" y="208">Also pushes that branch and opens a pull request (needs the GitHub CLI). You review and merge.</text>
+    <rect class="box rd" x="10" y="236" width="750" height="76"/><text class="h" x="26" y="262">deliver: merge</text><text class="s" x="26" y="282">Opens the PR, waits for GitHub's checks to pass, then merges it with nobody reading the diff</text><text class="s" x="26" y="300">(uses "gh pr merge --admin"). Only starts from a clean main that matches origin/main.</text>
+    <path class="ar" d="M740 80 V86" /><path class="ar" d="M740 154 V160"/><path class="ar" d="M740 228 V234"/>
+  </svg>
+  <figcaption>Each step down gives the factory more power. Nothing is ever pushed straight to main, except through the merged pull request.</figcaption>
+  </figure>
+
+  <div class="tip r"><b>Know the risk with "merge".</b> The gates catch broken code; they can't judge design or whether the request was fully met. Use "pr" when you want to read the changes first.</div>
+
+  <h3>Chaining several requests</h3>
+  <figure class="fig">
+  <svg viewBox="0 0 780 100" role="img" aria-label="Chain">
+    <rect class="box bl" x="10" y="20" width="200" height="56"/><text class="c h" x="110" y="44">request 1</text><text class="c s" x="110" y="62">deliver: merge</text>
+    <rect class="box bl" x="290" y="20" width="200" height="56"/><text class="c h" x="390" y="44">request 2</text><text class="c s" x="390" y="62">starts from what 1 merged</text>
+    <rect class="box bl" x="570" y="20" width="200" height="56"/><text class="c h" x="670" y="44">request 3</text><text class="c s" x="670" y="62">any delivery you like</text>
+    <path class="ar" d="M210 48 H288"/><path class="ar" d="M490 48 H568"/>
+  </svg>
+  <figcaption>If one run fails, the chain stops there. All but the last must use <code>deliver: merge</code>.</figcaption>
+  </figure>
+</section>
+
+<!-- 13 -->
+<section id="safe">
+  <h2><span class="n">13</span>Safety: what keeps it contained</h2>
+  <p class="lead">The agents run with permissions switched off, so the box itself is the wall.</p>
+
+  <figure class="fig">
+  <svg viewBox="0 0 780 260" role="img" aria-label="Safety layers">
+    <rect x="10" y="10" width="760" height="240" rx="14" fill="#fde4e2" stroke="#d6453d" stroke-width="2"/>
+    <text class="h" x="26" y="36">The container wall</text>
+    <rect class="box gy" x="30" y="52" width="210" height="96"/><text class="c h" x="135" y="80">No host files</text><text class="c s" x="135" y="102">your folders are not</text><text class="c s" x="135" y="118">mounted in the box</text>
+    <rect class="box gy" x="265" y="52" width="210" height="96"/><text class="c h" x="370" y="80">Locked-down user</text><text class="c s" x="370" y="102">not root, no Linux powers,</text><text class="c s" x="370" y="118">4 GB memory limit</text>
+    <rect class="box gy" x="500" y="52" width="250" height="96"/><text class="c h" x="625" y="80">No GitHub access</text><text class="c s" x="625" y="102">only the host pushes, and</text><text class="c s" x="625" y="118">only branch factory/&lt;run id&gt;</text>
+    <rect class="box am" x="30" y="164" width="720" height="70"/><text class="c h" x="390" y="190">Honest limits</text><text class="c s" x="390" y="210">Boxes have internet and hold your API credential. Agents share one writable volume, so the gates</text><text class="c s" x="390" y="226">protect against mistakes, not against a hostile agent. Only run trusted requests and repos.</text>
+  </svg>
+  </figure>
+
+  <div class="two">
+    <div class="card good"><h4>No AI fingerprints in commits</h4><ul><li>A git hook strips any "Co-Authored-By" line.</li><li>Submit, approve and collect refuse a commit that still has one.</li></ul></div>
+    <div class="card good"><h4>Reproducible start</h4><ul><li>Only committed code is bundled; uncommitted edits stay on your machine.</li><li>The final verifier has no credential.</li></ul></div>
+  </div>
+</section>
+
+<!-- 14 -->
+<section id="cmd">
+  <h2><span class="n">14</span>Commands you will actually type</h2>
+  <p class="lead">Run these from the repo root. Needs Docker and Node 24.</p>
+<pre>just factory-start                                    # the easy way: opens the terminal UI (below)
+node factory/factory.ts start                         # the same, without just
+node factory/factory.ts build                        # build the agent image (once)
+cp factory/.env.example factory/.env                  # add your API key
+node factory/factory.ts run --fake factory/examples/request.txt   # free rehearsal
+node factory/factory.ts run factory/examples/request.txt          # real run
+node factory/factory.ts watch                         # runs any .txt dropped in inbox/
+node factory/factory.ts status &lt;run id&gt;                # tasks, locks, messages
+node factory/factory.ts collect &lt;run id&gt;               # make local branch from result
+node factory/factory.ts pr &lt;run id&gt;                    # push + open pull request</pre>
+
+  <figure class="fig">
+  <svg viewBox="0 0 780 130" role="img" aria-label="Watch mode">
+    <rect class="box bl" x="10" y="30" width="200" height="64"/><text class="c h" x="110" y="58">watch</text><text class="c s" x="110" y="78">sits and waits</text>
+    <rect class="box am" x="290" y="30" width="200" height="64"/><text class="c h" x="390" y="58">you drop a .txt</text><text class="c s" x="390" y="78">into factory/inbox/</text>
+    <rect class="box gr" x="570" y="30" width="200" height="64"/><text class="c h" x="670" y="58">a run starts</text><text class="c s" x="670" y="78">same flow as "run"</text>
+    <path class="ar" d="M210 62 H288"/><path class="ar" d="M490 62 H568"/>
+  </svg>
+  </figure>
+
+  <h3>The terminal UI: <code>start</code></h3>
+  <p>One screen replaces the manual steps. It runs the same <code>run</code> command underneath, one request at a time.</p>
+  <ul>
+    <li><b>Preflight panel.</b> Lists everything the factory needs: Node 24+, git, Docker running, the image built, <code>factory/.env</code> and an API key, <code>gh</code> installed and logged in, and a clean <code>main</code> for merge delivery. A missing item turns red and the right panel explains how to fix it. When a key in the UI fixes it, that key shows on the row: <code>b</code> builds the image, <code>g</code> runs <code>gh auth login</code>.</li>
+    <li><b>New request.</b> Press <code>n</code> and fill in the request, agents, budget and delivery. Delivery defaults to <code>pr</code>; <code>merge</code> shows a warning because nobody reviews the diff. If setup is missing, nothing is queued and your text is kept.</li>
+    <li><b>Jobs and logs.</b> Jobs queue and run one at a time with a spinner and a clock. The right panel wraps the log of the selected job; <code>PgUp</code> / <code>PgDn</code> scroll it. <code>s</code> shows status, and <code>c</code> / <code>p</code> collect a branch or open a pull request. <code>f</code> switches to the free fake rehearsal, <code>?</code> lists every key and <code>q</code> stops running jobs and quits.</li>
+    <li><b>Saved jobs.</b> The list is kept in <code>factory/runs/jobs.json</code> (the last 50 jobs, 200 log lines each; <code>runs/</code> is gitignored). It is written on every state change and on quit, and read at startup together with unfinished runs found in <code>runs/*/report.md</code>. A job that was queued or running when you quit comes back as <code>failed</code>, because quitting stops its containers. <code>x</code> removes the selected job from the list; its run files and volume stay.</li>
+    <li><b>Continue a run.</b> Select a job with tasks left, including one from an earlier session, and press <code>u</code> twice. The UI refuses if your working tree has uncommitted changes. Otherwise it runs <code>collect</code> into <code>factory/&lt;id&gt;</code> (unless that branch exists), checks it out, and opens the form with a request that names the unfinished tasks and the reviewers' last feedback. Agents cannot read host paths, so everything they need is in that text.</li>
+  </ul>
+</section>
+
+</main>
+<footer>
+  <p>Built from <code>factory/README.md</code>, <code>factory/factory.ts</code>, <code>factory/agent/*</code>, <code>factory/lib/board.ts</code> and <code>factory/config.json</code>. Where docs and code differ, the code wins. Nothing here was run end-to-end.</p>
+</footer>
+</body>
+</html>

@@ -286,11 +286,72 @@ export function pastRuns(runsDir: string, limit = 10): Entry[] {
     .reverse();
 }
 
+const SAVED_JOBS = 50;
+const SAVED_LOG = 200;
+
+// Jobs survive a restart in one small file. Written to a temp file and renamed, so a crash
+// never leaves half a file. Child handles and scroll positions are not state worth keeping.
+export function saveJobs(file: string, entries: Entry[]) {
+  const keep = entries.slice(-SAVED_JOBS).map((e) => ({
+    title: e.title,
+    file: e.file,
+    state: e.state,
+    fake: e.fake,
+    id: e.id,
+    log: e.log.slice(-SAVED_LOG),
+    resume: e.resume,
+    startedAt: e.startedAt,
+    endedAt: e.endedAt,
+  }));
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(`${file}.tmp`, JSON.stringify(keep));
+  fs.renameSync(`${file}.tmp`, file);
+}
+
+// Saved jobs plus unfinished runs found on disk that the file does not know. A job saved as
+// queued or running was cut off by quitting, so it comes back as failed.
+export function loadJobs(file: string, past: Entry[]): Entry[] {
+  let saved: Entry[] = [];
+  try {
+    const raw: unknown = JSON.parse(fs.readFileSync(file, "utf8"));
+    if (Array.isArray(raw))
+      saved = raw
+        .filter((e): e is Entry => typeof e?.title === "string")
+        .map((e) => {
+          const cut = e.state === "queued" || e.state === "running";
+          return {
+            ...e,
+            scroll: 0,
+            log: Array.isArray(e.log) ? e.log : [],
+            state: cut ? "failed" : e.state,
+            ...(cut && { endedAt: e.endedAt ?? Date.now() }),
+          };
+        });
+  } catch {
+    // no file yet, or unreadable: start from what is on disk
+  }
+  for (const e of saved)
+    if (e.state === "failed" && !e.endedAt) e.endedAt = Date.now();
+  const known = new Set(saved.map((e) => e.id).filter(Boolean));
+  return [...past.filter((e) => !known.has(e.id)), ...saved];
+}
+
 export function start() {
   if (!process.stdin.isTTY || !process.stdout.isTTY)
     throw new Error("start needs an interactive terminal");
   const out = process.stdout;
-  const entries: Entry[] = pastRuns(path.join(here, "runs"));
+  const jobsFile = path.join(here, "runs", "jobs.json");
+  const entries: Entry[] = loadJobs(
+    jobsFile,
+    pastRuns(path.join(here, "runs")),
+  );
+  const save = () => {
+    try {
+      saveJobs(jobsFile, entries);
+    } catch {
+      // saving is a convenience: never take the UI down for it
+    }
+  };
   let checks = preflight();
   // What the user typed when setup blocked the submit, so a fix does not cost the text.
   let draft: Form | undefined;
@@ -420,6 +481,7 @@ export function start() {
       ["c", "make a local branch from the result"],
       ["p", "push the branch and open a pull request"],
       ["u", "continue an unfinished run on its own branch"],
+      ["x", "remove the selected job from the list"],
       ["f", "fake Claude: a free rehearsal"],
       ["b", "build the Docker image"],
       ["g", "log in to GitHub"],
@@ -549,6 +611,7 @@ export function start() {
     if (!next) return;
     next.state = "running";
     next.startedAt = Date.now();
+    save();
     exec(next, ["run", next.file, ...(next.fake ? ["--fake"] : [])], (code) => {
       next.state = code === 0 ? "done" : "failed";
       next.endedAt = Date.now();
@@ -563,6 +626,7 @@ export function start() {
         // no report: nothing to continue from
       }
       add(next, `exit ${code}`);
+      save();
       pump();
     });
   }
@@ -634,6 +698,7 @@ export function start() {
           log: [`queued: deliver ${values.deliver}`],
         });
         selected = entries.length - 1;
+        save();
         form = undefined;
         draft = undefined;
         setupDeliver = "pr";
@@ -691,6 +756,7 @@ export function start() {
     for (const e of running) e.child?.kill("SIGINT");
     const finish = () => {
       if (running.some((e) => e.child)) return setTimeout(finish, 200);
+      save();
       out.write("\x1b[?1049l\x1b[?25h");
       process.exit(0);
     };
@@ -750,7 +816,13 @@ export function start() {
     else if (key === "\x1b[5~" && e) e.scroll += page;
     else if (key === "\x1b[6~" && e) e.scroll = Math.max(0, e.scroll - page);
     else if (["\x1b[F", "\x1b[4~", "\x1bOF"].includes(key) && e) e.scroll = 0;
-    else if (key === "f") {
+    else if (key === "x" && e) {
+      if (e.child) return note("Stop the app first: that job is running.");
+      entries.splice(selected, 1);
+      selected = Math.min(selected, entries.length - 1);
+      save();
+      return note("Removed from the list. Its run files are kept.");
+    } else if (key === "f") {
       fake = !fake;
       return recheck();
     } else if (key === "r") {
