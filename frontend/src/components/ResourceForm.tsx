@@ -99,7 +99,9 @@ export default function ResourceForm({
               update(field.name, event.target.value);
             return (
               <div className="flex flex-col gap-1" key={field.name}>
-                <Label htmlFor={id}>{field.label}</Label>
+                <Label htmlFor={id} className="items-start">
+                  {field.label}
+                </Label>
                 {field.type === "textarea" ? (
                   <Textarea {...common} value={value} onChange={onChange} />
                 ) : (
