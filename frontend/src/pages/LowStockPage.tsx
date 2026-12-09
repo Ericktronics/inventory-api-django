@@ -13,8 +13,10 @@ export default function LowStockPage() {
   const items = useApi(() => listLowStock({ page }), [page]);
 
   return (
-    <section>
-      <h1>Low stock</h1>
+    <section className="flex flex-col gap-4">
+      <header>
+        <h1 className="text-2xl font-semibold tracking-tight">Low stock</h1>
+      </header>
       {items.data ? (
         items.data.results.length > 0 ? (
           <>
