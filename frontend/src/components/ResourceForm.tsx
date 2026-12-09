@@ -1,5 +1,10 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import type { FieldErrors } from "../api/client.ts";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import ErrorMessage, { type DisplayableError } from "./ErrorMessage.tsx";
 
 /**
@@ -58,55 +63,68 @@ export default function ResourceForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="resource-form">
-      {!error?.fieldErrors && <ErrorMessage error={error} />}
-      {fields.map((field) => {
-        const id = `field-${field.name}`;
-        const message = fieldError(field.name);
-        const common = { id, name: field.name, required: field.required, disabled: saving };
+    <Card className="mb-4">
+      <CardContent>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          {!error?.fieldErrors && <ErrorMessage error={error} />}
+          {fields.map((field) => {
+            const id = `field-${field.name}`;
+            const message = fieldError(field.name);
+            const common = { id, name: field.name, required: field.required, disabled: saving };
 
-        if (field.type === "checkbox") {
-          return (
-            <div className="form-row" key={field.name}>
-              <label>
-                <input
-                  {...common}
-                  type="checkbox"
-                  checked={Boolean(values[field.name])}
-                  onChange={(event: ChangeEvent<HTMLInputElement>) =>
-                    update(field.name, event.target.checked)
-                  }
-                />{" "}
-                {field.label}
-              </label>
-              {message && <span className="field-error">{message}</span>}
-            </div>
-          );
-        }
+            if (field.type === "checkbox") {
+              return (
+                <div className="flex flex-col gap-1" key={field.name}>
+                  <Label className="font-normal">
+                    <input
+                      {...common}
+                      type="checkbox"
+                      className="size-4 accent-primary"
+                      checked={Boolean(values[field.name])}
+                      onChange={(event: ChangeEvent<HTMLInputElement>) =>
+                        update(field.name, event.target.checked)
+                      }
+                    />{" "}
+                    {field.label}
+                  </Label>
+                  {message && (
+                    <span className="field-error text-sm text-destructive">{message}</span>
+                  )}
+                </div>
+              );
+            }
 
-        const value = String(values[field.name] ?? "");
-        const onChange = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-          update(field.name, event.target.value);
-        return (
-          <div className="form-row" key={field.name}>
-            <label htmlFor={id}>{field.label}</label>
-            {field.type === "textarea" ? (
-              <textarea {...common} value={value} onChange={onChange} />
-            ) : (
-              <input {...common} type={field.type ?? "text"} value={value} onChange={onChange} />
-            )}
-            {message && <span className="field-error">{message}</span>}
+            const value = String(values[field.name] ?? "");
+            const onChange = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+              update(field.name, event.target.value);
+            return (
+              <div className="flex flex-col gap-1" key={field.name}>
+                <Label htmlFor={id}>{field.label}</Label>
+                {field.type === "textarea" ? (
+                  <Textarea {...common} value={value} onChange={onChange} />
+                ) : (
+                  <Input
+                    {...common}
+                    type={field.type ?? "text"}
+                    value={value}
+                    onChange={onChange}
+                    aria-invalid={message ? true : undefined}
+                  />
+                )}
+                {message && <span className="field-error text-sm text-destructive">{message}</span>}
+              </div>
+            );
+          })}
+          <div className="flex gap-2">
+            <Button type="submit" disabled={saving}>
+              {submitLabel}
+            </Button>
+            <Button type="button" variant="outline" onClick={onCancel} disabled={saving}>
+              Cancel
+            </Button>
           </div>
-        );
-      })}
-      <div className="form-actions">
-        <button type="submit" disabled={saving}>
-          {submitLabel}
-        </button>
-        <button type="button" onClick={onCancel} disabled={saving}>
-          Cancel
-        </button>
-      </div>
-    </form>
+        </form>
+      </CardContent>
+    </Card>
   );
 }

@@ -10,6 +10,18 @@ import ResourceForm, {
   type ResourceField,
   type ResourceValues,
 } from "../components/ResourceForm.tsx";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import useApi from "../hooks/useApi.ts";
 import type { ChangeEvent } from "react";
 
@@ -40,6 +52,9 @@ const toValues = (category: Category): ResourceValues => ({
   description: category.description ?? "",
 });
 const PROTECTED_MESSAGE = "This category has items and cannot be deleted.";
+
+const selectClassName =
+  "h-9 min-w-[120px] rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 export default function CategoriesPage() {
   const { user } = useAuth();
@@ -101,29 +116,42 @@ export default function CategoriesPage() {
   const rows = data?.results ?? [];
 
   return (
-    <section>
-      <header className="page-header">
-        <h1>Categories</h1>
+    <section className="flex flex-col gap-4">
+      <header className="flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">Categories</h1>
       </header>
-      <div className="toolbar">
-        <label>
-          Search
-          <input type="search" value={search} onChange={changeFilter(setSearch)} />
-        </label>
-        <label>
-          Sort by
-          <select value={ordering} onChange={changeFilter(setOrdering)}>
-            {ORDERING_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-col gap-1">
+          <Label>
+            Search
+            <Input
+              type="search"
+              value={search}
+              onChange={changeFilter(setSearch)}
+              className="min-w-[120px] w-auto"
+            />
+          </Label>
+        </div>
+        <div className="flex flex-col gap-1">
+          <Label>
+            Sort by
+            <select
+              value={ordering}
+              onChange={changeFilter(setOrdering)}
+              className={selectClassName}
+            >
+              {ORDERING_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </Label>
+        </div>
         {isStaff && (
-          <button type="button" className="toolbar-action" onClick={() => openPanel("new")}>
+          <Button type="button" className="ml-auto" onClick={() => openPanel("new")}>
             New category
-          </button>
+          </Button>
         )}
       </div>
 
@@ -145,39 +173,55 @@ export default function CategoriesPage() {
 
       {!loading && !error && (
         <>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Name</th>
-                  <th scope="col">Description</th>
-                  <th scope="col" className="num">
-                    Items
-                  </th>
-                  {isStaff && <th scope="col">Actions</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((category) => (
-                  <tr key={category.id}>
-                    <td>{category.name}</td>
-                    <td>{category.description}</td>
-                    <td className="num">{category.item_count}</td>
-                    {isStaff && (
-                      <td>
-                        <button type="button" onClick={() => openPanel(category)}>
-                          Edit
-                        </button>{" "}
-                        <button type="button" className="danger" onClick={() => remove(category)}>
-                          Delete
-                        </button>
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Card>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead scope="col">Name</TableHead>
+                    <TableHead scope="col">Description</TableHead>
+                    <TableHead scope="col" className="text-right">
+                      Items
+                    </TableHead>
+                    {isStaff && <TableHead scope="col">Actions</TableHead>}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {rows.map((category) => (
+                    <TableRow key={category.id}>
+                      <TableCell>{category.name}</TableCell>
+                      <TableCell>{category.description}</TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        {category.item_count}
+                      </TableCell>
+                      {isStaff && (
+                        <TableCell>
+                          <div className="flex gap-1">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="xs"
+                              onClick={() => openPanel(category)}
+                            >
+                              Edit
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="destructive"
+                              size="xs"
+                              onClick={() => remove(category)}
+                            >
+                              Delete
+                            </Button>
+                          </div>
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
           {rows.length === 0 && <EmptyState title="No categories found." />}
           <Pagination page={page} count={data?.count ?? 0} onPageChange={setPage} />
         </>
