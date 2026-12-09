@@ -80,6 +80,10 @@ generate:
 format:
     {{ tools }} '(cd backend && uv sync --frozen && uv run ruff format .) && for dir in frontend bruno e2e factory; do (cd $dir && npm ci && npm run format); done'
 
+# Open the software factory's terminal UI (needs Node 24+; it checks the rest and says what is missing)
+factory-start:
+    node factory/factory.ts start
+
 # Software factory, on the host (needs Node 24+, gh, factory/.env): just factory run request.txt
 factory *args:
     node factory/factory.ts {{ args }}

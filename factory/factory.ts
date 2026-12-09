@@ -34,6 +34,48 @@ const docker = (args: string[], options: ExecFileSyncOptions = {}) =>
 const dockerBytes = (args: string[]) =>
   execFileSync("docker", args, { maxBuffer: 200 * 1024 * 1024 });
 const mount = (id: string) => ["-v", `factory-${id}:/run/factory`];
+// npm and uv download into this volume, shared by every container of every run, so a gate's
+// `npm ci` mostly reads from disk. npm and uv check cached files against the lockfile hashes.
+const CACHE_VOLUME = "factory-cache";
+function cacheArgs() {
+  docker(["volume", "create", CACHE_VOLUME]);
+  // A new volume belongs to root, and the agents are not root.
+  docker([
+    "run",
+    "--rm",
+    "--network",
+    "none",
+    "--user",
+    "root",
+    "-v",
+    `${CACHE_VOLUME}:/cache`,
+    IMAGE,
+    "chown",
+    "engineer:engineer",
+    "/cache",
+  ]);
+  return [
+    "-v",
+    `${CACHE_VOLUME}:/cache`,
+    "-e",
+    "npm_config_cache=/cache/npm",
+    "-e",
+    "UV_CACHE_DIR=/cache/uv",
+  ];
+}
+// A random sample, so runs are not always staffed by the first names in the list.
+export function pickNames(
+  names: string[],
+  count: number,
+  random = Math.random,
+) {
+  const pool = [...names];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j] as string, pool[i] as string];
+  }
+  return pool.slice(0, count);
+}
 const runDir = (id: string) => path.join(here, "runs", id);
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -290,7 +332,7 @@ async function run(file: string, { fake = false }: Flags = {}) {
   );
 
   // A name identifies an agent everywhere: container, log file, messages and commits.
-  const agents = config.agentNames.slice(0, job.agents);
+  const agents = pickNames(config.agentNames, job.agents);
   const names = agents.map((agent) => `factory-${id}-${agent}`);
   const stop = () => {
     spawnSync("docker", ["rm", "-f", ...names]);
@@ -298,6 +340,7 @@ async function run(file: string, { fake = false }: Flags = {}) {
   };
   process.once("SIGINT", stop);
   process.once("SIGTERM", stop);
+  const cache = cacheArgs();
   const exits = names.map((name, i) => {
     // "-e NAME" without a value keeps the credential out of the process list.
     const access = fake
@@ -325,6 +368,7 @@ async function run(file: string, { fake = false }: Flags = {}) {
       "--pids-limit",
       "512",
       ...mount(id),
+      ...cache,
       "-e",
       `FACTORY_AGENT=${agents[i]}`,
       ...access,
@@ -357,6 +401,7 @@ async function run(file: string, { fake = false }: Flags = {}) {
       "--security-opt",
       "no-new-privileges",
       ...mount(id),
+      ...cache,
       "-e",
       "FACTORY_AGENT=verifier",
       IMAGE,
@@ -540,6 +585,7 @@ if (process.argv[1] === import.meta.filename) {
       process.exitCode = await chain(rest, values);
     },
     watch: () => watch(values),
+    start: async () => (await import("./tui.ts")).start(),
     status: () => status(argument),
     collect: () => collect(argument),
     pr: () => openPr(argument),
