@@ -10,7 +10,9 @@ import {
   continuation,
   missing,
   newForm,
+  loadJobs,
   pastRuns,
+  saveJobs,
   vlen,
   wrap,
 } from "../tui.ts";
@@ -142,6 +144,55 @@ test("past runs with tasks left are listed oldest first, others are skipped", ()
     assert.equal(runs[0]?.state, "failed");
     assert.deepEqual(pastRuns(join(dir, "missing")), []);
     assert.equal(pastRuns(dir, 1)[0]?.id, "20260104000000");
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+
+test("saved jobs come back; cut-off jobs become failed; disk runs are merged", () => {
+  const dir = mkdtempSync(join(tmpdir(), "tui-jobs-"));
+  try {
+    const file = join(dir, "runs", "jobs.json");
+    const job = (
+      title: string,
+      state: "queued" | "running" | "done",
+      id?: string,
+    ) => ({
+      title,
+      file: "f.txt",
+      state,
+      fake: false,
+      id,
+      scroll: 5,
+      log: ["a", "b"],
+    });
+    saveJobs(file, [
+      job("finished", "done", "20260101000000"),
+      job("was running", "running", "20260102000000"),
+      job("was queued", "queued"),
+    ]);
+    const disk = {
+      ...job("on disk only", "done", "20260103000000"),
+      state: "failed" as const,
+    };
+    const back = loadJobs(file, [disk, { ...disk, id: "20260101000000" }]);
+    assert.deepEqual(
+      back.map((e) => [e.title, e.state]),
+      [
+        ["on disk only", "failed"],
+        ["finished", "done"],
+        ["was running", "failed"],
+        ["was queued", "failed"],
+      ],
+    );
+    assert.equal(back[1]?.scroll, 0);
+    assert.deepEqual(back[1]?.log, ["a", "b"]);
+    assert.deepEqual(loadJobs(join(dir, "none.json"), []), []);
+    writeFileSync(join(dir, "bad.json"), "{nope");
+    assert.deepEqual(loadJobs(join(dir, "bad.json"), []), []);
+    const many = Array.from({ length: 60 }, (_, i) => job(`j${i}`, "done"));
+    saveJobs(file, many);
+    assert.equal(loadJobs(file, []).length, 50);
   } finally {
     rmSync(dir, { recursive: true });
   }
