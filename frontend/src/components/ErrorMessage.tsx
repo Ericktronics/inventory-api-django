@@ -1,4 +1,5 @@
 import type { FieldErrors } from "../api/client.ts";
+import { Alert, AlertDescription } from "./ui/alert.tsx";
 
 export interface DisplayableError {
   detail?: string;
@@ -9,9 +10,9 @@ export default function ErrorMessage({ error }: { error?: DisplayableError | nul
   if (!error) return null;
   const message = error.detail || error.message || "Something went wrong.";
   return (
-    <p role="alert" className="error">
-      {message}
-    </p>
+    <Alert variant="destructive">
+      <AlertDescription>{message}</AlertDescription>
+    </Alert>
   );
 }
 

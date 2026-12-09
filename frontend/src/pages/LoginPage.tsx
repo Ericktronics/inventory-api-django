@@ -3,7 +3,10 @@ import { Navigate, useLocation } from "react-router-dom";
 import { ApiError } from "../api/client.ts";
 import { useAuth } from "../auth/AuthContext.tsx";
 import ErrorMessage, { type DisplayableError } from "../components/ErrorMessage.tsx";
-import "../styles/login.css";
+import { Button } from "../components/ui/button.tsx";
+import { Card, CardContent, CardHeader } from "../components/ui/card.tsx";
+import { Input } from "../components/ui/input.tsx";
+import { Label } from "../components/ui/label.tsx";
 
 const THROTTLED = "Too many sign-in attempts. Wait a minute and try again.";
 
@@ -41,36 +44,44 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="login-page">
-      <p className="login-app-name">Inventory</p>
-      <h1>Sign in</h1>
-      <form onSubmit={handleSubmit}>
-        <label>
-          Username
-          <input
-            name="username"
-            autoComplete="username"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            required
-          />
-        </label>
-        <label>
-          Password
-          <input
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-        </label>
-        <ErrorMessage error={error} />
-        <button type="submit" disabled={submitting}>
-          {submitting ? "Signing in…" : "Sign in"}
-        </button>
-      </form>
+    <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center p-4">
+      <Card>
+        <CardHeader className="gap-1">
+          <p className="text-base font-semibold text-muted-foreground">Inventory</p>
+          <h1 className="text-2xl font-semibold">Sign in</h1>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <div className="grid gap-2">
+              <Label htmlFor="login-username">Username</Label>
+              <Input
+                id="login-username"
+                name="username"
+                autoComplete="username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                required
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="login-password">Password</Label>
+              <Input
+                id="login-password"
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+            </div>
+            <ErrorMessage error={error} />
+            <Button type="submit" disabled={submitting} className="w-full">
+              {submitting ? "Signing in…" : "Sign in"}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
     </main>
   );
 }
