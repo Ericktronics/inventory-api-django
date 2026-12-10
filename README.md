@@ -9,7 +9,7 @@ is an entry in an append-only ledger, and receipts can name the supplier the goo
 | Directory | Contents |
 |---|---|
 | `backend/` | Django project. `catalog/` (categories, items, stock ledger), `suppliers/`, `common/` (shared code, not a Django app), `config/` (settings, URLs) |
-| `frontend/` | React SPA (Vite, React Router, plain CSS). Talks only to `/api/v1/` |
+| `frontend/` | React SPA (Vite, React Router, Tailwind and shadcn/ui). Talks only to `/api/v1/` |
 | `e2e/` | Playwright browser tests on a temporary database, plus a screenshots script |
 | `bruno/` | Bruno collection generated from the OpenAPI schema |
 | `docs/` | Architecture, authentication, security and testing documents |

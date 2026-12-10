@@ -1,9 +1,18 @@
 import { useState, type FormEvent } from "react";
 import { ApiError, type FieldErrors } from "../api/client.ts";
 import type { Category, Item } from "../api/inventory.ts";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import ErrorMessage, { type DisplayableError } from "./ErrorMessage.tsx";
 
 const FIELDS = ["sku", "name", "description", "category", "price", "reorder_level", "is_active"];
+
+// Native select styled like Input. The Radix Select primitive renders no <select>, so it is not used here.
+const SELECT_CLASS =
+  "h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30";
 
 export interface ItemFormValues {
   sku: string;
@@ -69,7 +78,7 @@ function messageOf(messages: unknown): string {
 function FieldError({ id, messages }: { id: string; messages: unknown }) {
   if (!messages) return null;
   return (
-    <p id={id} className="field-error">
+    <p id={id} className="text-sm text-destructive">
       {messageOf(messages)}
     </p>
   );
@@ -137,112 +146,132 @@ export default function ItemForm({
   });
 
   return (
-    <form aria-label="Item" onSubmit={handleSubmit} noValidate>
-      <ErrorMessage error={formError} />
+    <Card className="mb-4">
+      <CardContent>
+        <form aria-label="Item" onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+          <ErrorMessage error={formError} />
 
-      <div className="field">
-        <label htmlFor="item-sku">SKU</label>
-        <input
-          id="item-sku"
-          type="text"
-          maxLength={40}
-          required
-          value={values.sku}
-          onChange={(e) => update("sku", e.target.value)}
-          {...fieldError("sku")}
-        />
-        <FieldError id="sku-error" messages={errors.sku} />
-      </div>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="item-sku" className="items-start">
+              SKU
+            </Label>
+            <Input
+              id="item-sku"
+              type="text"
+              maxLength={40}
+              required
+              value={values.sku}
+              onChange={(e) => update("sku", e.target.value)}
+              {...fieldError("sku")}
+            />
+            <FieldError id="sku-error" messages={errors.sku} />
+          </div>
 
-      <div className="field">
-        <label htmlFor="item-name">Name</label>
-        <input
-          id="item-name"
-          type="text"
-          required
-          value={values.name}
-          onChange={(e) => update("name", e.target.value)}
-          {...fieldError("name")}
-        />
-        <FieldError id="name-error" messages={errors.name} />
-      </div>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="item-name" className="items-start">
+              Name
+            </Label>
+            <Input
+              id="item-name"
+              type="text"
+              required
+              value={values.name}
+              onChange={(e) => update("name", e.target.value)}
+              {...fieldError("name")}
+            />
+            <FieldError id="name-error" messages={errors.name} />
+          </div>
 
-      <div className="field">
-        <label htmlFor="item-description">Description</label>
-        <textarea
-          id="item-description"
-          value={values.description}
-          onChange={(e) => update("description", e.target.value)}
-          {...fieldError("description")}
-        />
-        <FieldError id="description-error" messages={errors.description} />
-      </div>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="item-description" className="items-start">
+              Description
+            </Label>
+            <Textarea
+              id="item-description"
+              value={values.description}
+              onChange={(e) => update("description", e.target.value)}
+              {...fieldError("description")}
+            />
+            <FieldError id="description-error" messages={errors.description} />
+          </div>
 
-      <div className="field">
-        <label htmlFor="item-category">Category</label>
-        <select
-          id="item-category"
-          required
-          value={values.category}
-          onChange={(e) => update("category", e.target.value)}
-          {...fieldError("category")}
-        >
-          <option value="">Choose a category</option>
-          {categories.map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.name}
-            </option>
-          ))}
-        </select>
-        <FieldError id="category-error" messages={errors.category} />
-      </div>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="item-category" className="items-start">
+              Category
+            </Label>
+            <select
+              id="item-category"
+              className={SELECT_CLASS}
+              required
+              value={values.category}
+              onChange={(e) => update("category", e.target.value)}
+              {...fieldError("category")}
+            >
+              <option value="">Choose a category</option>
+              {categories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))}
+            </select>
+            <FieldError id="category-error" messages={errors.category} />
+          </div>
 
-      <div className="field">
-        <label htmlFor="item-price">Price</label>
-        <input
-          id="item-price"
-          type="number"
-          min={0}
-          step="0.01"
-          required
-          value={values.price}
-          onChange={(e) => update("price", e.target.value)}
-          {...fieldError("price")}
-        />
-        <FieldError id="price-error" messages={errors.price} />
-      </div>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="item-price" className="items-start">
+              Price
+            </Label>
+            <Input
+              id="item-price"
+              type="number"
+              min={0}
+              step="0.01"
+              required
+              value={values.price}
+              onChange={(e) => update("price", e.target.value)}
+              {...fieldError("price")}
+            />
+            <FieldError id="price-error" messages={errors.price} />
+          </div>
 
-      <div className="field">
-        <label htmlFor="item-reorder-level">Reorder level</label>
-        <input
-          id="item-reorder-level"
-          type="number"
-          step="1"
-          min={0}
-          required
-          value={values.reorder_level}
-          onChange={(e) => update("reorder_level", e.target.value)}
-          {...fieldError("reorder_level")}
-        />
-        <FieldError id="reorder_level-error" messages={errors.reorder_level} />
-      </div>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="item-reorder-level" className="items-start">
+              Reorder level
+            </Label>
+            <Input
+              id="item-reorder-level"
+              type="number"
+              step="1"
+              min={0}
+              required
+              value={values.reorder_level}
+              onChange={(e) => update("reorder_level", e.target.value)}
+              {...fieldError("reorder_level")}
+            />
+            <FieldError id="reorder_level-error" messages={errors.reorder_level} />
+          </div>
 
-      <div className="field">
-        <label>
-          <input
-            type="checkbox"
-            checked={values.is_active}
-            onChange={(e) => update("is_active", e.target.checked)}
-            {...fieldError("is_active")}
-          />{" "}
-          Active
-        </label>
-        <FieldError id="is_active-error" messages={errors.is_active} />
-      </div>
+          <div className="flex flex-col gap-1">
+            <Label className="font-normal">
+              <input
+                type="checkbox"
+                className="size-4 accent-primary"
+                checked={values.is_active}
+                onChange={(e) => update("is_active", e.target.checked)}
+                {...fieldError("is_active")}
+              />{" "}
+              Active
+            </Label>
+            <FieldError id="is_active-error" messages={errors.is_active} />
+          </div>
 
-      <button type="submit" disabled={submitting}>
-        {submitting ? "Saving…" : submitLabel}
-      </button>
-    </form>
+          <div className="flex gap-2">
+            <Button type="submit" disabled={submitting}>
+              {submitting ? "Saving…" : submitLabel}
+            </Button>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
   );
 }

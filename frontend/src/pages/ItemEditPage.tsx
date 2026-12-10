@@ -32,10 +32,12 @@ export default function ItemEditPage() {
   const { id = "" } = useParams();
   return (
     <div>
-      <p className="page-back">
-        <Link to={`/items/${id}`}>Back to item</Link>
+      <p className="mb-2 text-sm">
+        <Link to={`/items/${id}`} className="text-primary underline-offset-4 hover:underline">
+          Back to item
+        </Link>
       </p>
-      <h1>Edit item</h1>
+      <h1 className="mb-4 text-2xl font-semibold">Edit item</h1>
       <StaffOnly>
         <EditItemForm id={id} />
       </StaffOnly>

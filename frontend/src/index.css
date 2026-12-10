@@ -1,0 +1,93 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/*
+ * Tailwind and shadcn/ui theme. Components live in src/components/ui and read
+ * these variables. This file is the only place for colours and radius.
+ */
+:root {
+  --background: #fafaf9; /* --color-page */
+  --foreground: #1c1c1a; /* --color-text */
+  --card: #ffffff; /* --color-surface */
+  --card-foreground: #1c1c1a;
+  --popover: #ffffff;
+  --popover-foreground: #1c1c1a;
+  --primary: #1f5f4a; /* --color-accent */
+  --primary-foreground: #ffffff;
+  --secondary: #f0f0ee;
+  --secondary-foreground: #1c1c1a;
+  --muted: #f0f0ee;
+  --muted-foreground: #63635e; /* --color-muted */
+  --accent: #f0f0ee;
+  --accent-foreground: #1c1c1a;
+  --destructive: #a4261d; /* --color-danger */
+  --destructive-foreground: #ffffff;
+  --warning: #8a5a00; /* --color-warning */
+  --warning-foreground: #ffffff;
+  --border: #e4e4e0; /* --color-border */
+  --input: #e4e4e0;
+  --ring: #1f5f4a;
+  --radius: 4px; /* --radius */
+}
+
+.dark {
+  --background: #1c1c1a;
+  --foreground: #fafaf9;
+  --card: #262624;
+  --card-foreground: #fafaf9;
+  --popover: #262624;
+  --popover-foreground: #fafaf9;
+  --primary: #4f9a7f;
+  --primary-foreground: #1c1c1a;
+  --secondary: #33332f;
+  --secondary-foreground: #fafaf9;
+  --muted: #33332f;
+  --muted-foreground: #a3a39c;
+  --accent: #33332f;
+  --accent-foreground: #fafaf9;
+  --destructive: #e0685f;
+  --destructive-foreground: #1c1c1a;
+  --warning: #d9a441;
+  --warning-foreground: #1c1c1a;
+  --border: #3d3d39;
+  --input: #3d3d39;
+  --ring: #4f9a7f;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+  --font-sans: system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}

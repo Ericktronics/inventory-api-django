@@ -70,7 +70,7 @@ describe("SuppliersPage", () => {
     await user.click(screen.getByRole("button", { name: "Create" }));
 
     expect(await screen.findByText("A supplier with this name already exists.")).toHaveClass(
-      "field-error",
+      "text-destructive",
     );
     expect(screen.getByLabelText("Name")).toHaveValue("acme");
   });

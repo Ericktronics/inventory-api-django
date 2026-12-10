@@ -23,6 +23,18 @@ describe("ItemsPage", () => {
     expect(within(widgetRow).queryByText("Low stock")).not.toBeInTheDocument();
   });
 
+  it("marks inactive items and links each SKU to its detail page", async () => {
+    renderApp("/items", {
+      [`GET ${ITEMS_PATH}`]: () =>
+        page([makeItem({ id: 7, sku: "EF-7", name: "Retired", is_active: false })]),
+    });
+
+    const table = await screen.findByRole("table");
+    const row = rowOf(within(table).getByText("EF-7"));
+    expect(within(row).getByText("Inactive")).toBeInTheDocument();
+    expect(within(table).getByRole("link", { name: "EF-7" })).toHaveAttribute("href", "/items/7");
+  });
+
   it("shows the New item link only to staff", async () => {
     renderApp("/items", { [`GET ${ITEMS_PATH}`]: () => page([]) }, STAFF_USER);
     expect(await screen.findByRole("link", { name: "New item" })).toBeInTheDocument();

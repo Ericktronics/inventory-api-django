@@ -28,10 +28,12 @@ function NewItemForm() {
 export default function ItemNewPage() {
   return (
     <div>
-      <p className="page-back">
-        <Link to="/items">Back to items</Link>
+      <p className="mb-2 text-sm">
+        <Link to="/items" className="text-primary underline-offset-4 hover:underline">
+          Back to items
+        </Link>
       </p>
-      <h1>New item</h1>
+      <h1 className="mb-4 text-2xl font-semibold">New item</h1>
       <StaffOnly>
         <NewItemForm />
       </StaffOnly>

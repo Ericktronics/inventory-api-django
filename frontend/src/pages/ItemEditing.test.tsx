@@ -97,6 +97,22 @@ describe("ItemNewPage", () => {
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
   });
 
+  it("shows non-field errors at the top of the form", async () => {
+    const user = userEvent.setup();
+    renderApp("/items/new", {
+      [`POST ${ITEMS_PATH}`]: () => validationError({ non_field_errors: ["Duplicate item."] }),
+    });
+
+    await user.type(await screen.findByLabelText("SKU"), "AB-1");
+    await user.type(screen.getByLabelText("Name"), "Widget");
+    await user.selectOptions(screen.getByLabelText("Category"), "1");
+    await user.type(screen.getByLabelText("Price"), "4.50");
+    await user.click(screen.getByRole("button", { name: "Create item" }));
+
+    expect(await screen.findByText("Duplicate item.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to items" })).toHaveAttribute("href", "/items");
+  });
+
   it("loads every page of categories so the dropdown is not truncated", async () => {
     const pageSizes: (string | null)[] = [];
     const categoryPage = ({ params }: { params: URLSearchParams }) => {

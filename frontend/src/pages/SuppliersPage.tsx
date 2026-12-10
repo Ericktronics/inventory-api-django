@@ -9,6 +9,19 @@ import ResourceForm, {
   type ResourceField,
   type ResourceValues,
 } from "../components/ResourceForm.tsx";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import useApi from "../hooks/useApi.ts";
 import type { ChangeEvent } from "react";
 
@@ -41,6 +54,9 @@ const toValues = (supplier: Supplier): ResourceValues => ({
   phone: supplier.phone ?? "",
   is_active: supplier.is_active ?? true,
 });
+
+const selectClassName =
+  "h-9 min-w-[120px] rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 export default function SuppliersPage() {
   const { user } = useAuth();
@@ -99,29 +115,42 @@ export default function SuppliersPage() {
   const rows = data?.results ?? [];
 
   return (
-    <section>
-      <header className="page-header">
-        <h1>Suppliers</h1>
+    <section className="flex flex-col gap-4">
+      <header className="flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">Suppliers</h1>
       </header>
-      <div className="toolbar">
-        <label>
-          Search
-          <input type="search" value={search} onChange={changeFilter(setSearch)} />
-        </label>
-        <label>
-          Status
-          <select value={isActive} onChange={changeFilter(setIsActive)}>
-            {STATUS_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-col gap-1">
+          <Label>
+            Search
+            <Input
+              type="search"
+              value={search}
+              onChange={changeFilter(setSearch)}
+              className="min-w-[120px] w-auto"
+            />
+          </Label>
+        </div>
+        <div className="flex flex-col gap-1">
+          <Label>
+            Status
+            <select
+              value={isActive}
+              onChange={changeFilter(setIsActive)}
+              className={selectClassName}
+            >
+              {STATUS_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </Label>
+        </div>
         {isStaff && (
-          <button type="button" className="toolbar-action" onClick={() => openPanel("new")}>
+          <Button type="button" className="ml-auto" onClick={() => openPanel("new")}>
             New supplier
-          </button>
+          </Button>
         )}
       </div>
 
@@ -143,48 +172,59 @@ export default function SuppliersPage() {
 
       {!loading && !error && (
         <>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Name</th>
-                  <th scope="col">Email</th>
-                  <th scope="col">Phone</th>
-                  <th scope="col">Status</th>
-                  {isStaff && <th scope="col">Actions</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((supplier) => (
-                  <tr key={supplier.id}>
-                    <td>{supplier.name}</td>
-                    <td>{supplier.email}</td>
-                    <td>{supplier.phone}</td>
-                    <td>{supplier.is_active ? "Active" : "Retired"}</td>
-                    {isStaff && (
-                      <td>
-                        <button type="button" onClick={() => openPanel(supplier)}>
-                          Edit
-                        </button>
-                        {supplier.is_active && (
-                          <>
-                            {" "}
-                            <button
+          <Card>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead scope="col">Name</TableHead>
+                    <TableHead scope="col">Email</TableHead>
+                    <TableHead scope="col">Phone</TableHead>
+                    <TableHead scope="col">Status</TableHead>
+                    {isStaff && <TableHead scope="col">Actions</TableHead>}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {rows.map((supplier) => (
+                    <TableRow key={supplier.id}>
+                      <TableCell>{supplier.name}</TableCell>
+                      <TableCell>{supplier.email}</TableCell>
+                      <TableCell>{supplier.phone}</TableCell>
+                      <TableCell>
+                        <Badge variant={supplier.is_active ? "default" : "secondary"}>
+                          {supplier.is_active ? "Active" : "Retired"}
+                        </Badge>
+                      </TableCell>
+                      {isStaff && (
+                        <TableCell>
+                          <div className="flex gap-1">
+                            <Button
                               type="button"
-                              className="danger"
-                              onClick={() => retire(supplier)}
+                              variant="outline"
+                              size="xs"
+                              onClick={() => openPanel(supplier)}
                             >
-                              Retire
-                            </button>
-                          </>
-                        )}
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                              Edit
+                            </Button>
+                            {supplier.is_active && (
+                              <Button
+                                type="button"
+                                variant="destructive"
+                                size="xs"
+                                onClick={() => retire(supplier)}
+                              >
+                                Retire
+                              </Button>
+                            )}
+                          </div>
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
           {rows.length === 0 && <EmptyState title="No suppliers found." />}
           <Pagination page={page} count={data?.count ?? 0} onPageChange={setPage} />
         </>
