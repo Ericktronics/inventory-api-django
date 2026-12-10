@@ -75,7 +75,7 @@ The e2e suite needs Chromium once: `cd e2e && npx playwright install chromium`.
 
 The factory itself is TypeScript too: `cd factory && npm ci && npm test` checks it.
 
-When asked to send work to the factory, plan it in this session and write a request file with a `--- plan ---` section (format in `factory/README.md`) to `factory/inbox/`. Factory agents run on a small model, so make each task description explicit. Starting a live run uses the user's plan limits: ask first.
+When asked to send work to the factory, use the `add-task` skill (`/add-task <description>`): plan it in this session and write a request file with a `--- plan ---` section (format in `factory/README.md`) to `factory/inbox/`. Factory agents run on a small model, so make each task description explicit. Starting a live run uses the user's plan limits: ask first.
 
 ## Pull requests
 
