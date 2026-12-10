@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { listCategories, listItems } from "../api/inventory.ts";
+import { downloadItemsCsv, listCategories, listItems } from "../api/inventory.ts";
 import { useAuth } from "../auth/AuthContext.tsx";
 import EmptyState from "../components/EmptyState.tsx";
 import ErrorMessage, { toDisplayable } from "../components/ErrorMessage.tsx";
@@ -75,16 +75,37 @@ export default function ItemsPage() {
     setSearchParams(search);
   }
 
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState<unknown>(null);
+
+  async function handleDownload() {
+    setDownloading(true);
+    setDownloadError(null);
+    try {
+      await downloadItemsCsv(readParams(searchParams));
+    } catch (error) {
+      setDownloadError(error);
+    } finally {
+      setDownloading(false);
+    }
+  }
+
   return (
     <section>
       <header className="page-header">
         <h1>Items</h1>
-        {user?.is_staff && (
-          <Link to="/items/new" className="button button-primary">
-            New item
-          </Link>
-        )}
+        <div className="page-actions">
+          <button type="button" onClick={handleDownload} disabled={downloading}>
+            {downloading ? "Downloading…" : "Download CSV"}
+          </button>
+          {user?.is_staff && (
+            <Link to="/items/new" className="button button-primary">
+              New item
+            </Link>
+          )}
+        </div>
       </header>
+      <ErrorMessage error={toDisplayable(downloadError)} />
 
       <form aria-label="Filter items" className="toolbar" onSubmit={applyFilters}>
         <div className="field">

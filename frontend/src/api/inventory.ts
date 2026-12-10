@@ -1,4 +1,4 @@
-import { apiFetch } from "./client.ts";
+import { apiFetch, apiFetchBlob } from "./client.ts";
 import type { components } from "./schema.d.ts";
 
 type Schemas = components["schemas"];
@@ -35,6 +35,23 @@ export const listMovements = (params?: QueryParams) =>
   apiFetch<MovementPage>(withQuery("/api/v1/movements/", params));
 export const recordMovement = (id: string | number, body: RequestBody) =>
   apiFetch<StockMovement>(`/api/v1/items/${id}/movements/`, { method: "POST", body });
+
+// Fetches the CSV through the authenticated client (the token is not a cookie, so a plain
+// link cannot send it), then saves it with a temporary object URL.
+export async function downloadItemsCsv(filters: QueryParams = {}, filename = "items.csv") {
+  const blob = await apiFetchBlob(withQuery("/api/v1/items/export/", filters));
+  const url = URL.createObjectURL(blob);
+  try {
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
 
 interface Page<T> {
   results: T[];
