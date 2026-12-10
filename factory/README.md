@@ -60,7 +60,8 @@ criterion was met.
 
 Agents run on a small model (`model` in `config.json`). For better results, plan in your own
 Claude Code session with a stronger model and append the plan to the request file. The factory
-then skips its planning session. See `examples/planned.txt`.
+then skips its planning session. See `examples/planned.txt`. In Claude Code,
+`/add-task <description>` does this: it plans the work, checks the file and asks before queuing it.
 
 ```text
 --- plan ---
