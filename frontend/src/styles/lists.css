@@ -2,15 +2,32 @@
 
 .page-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-4);
 }
 .page-header h1 {
   margin: 0;
 }
+.page-header .page-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
 
+/* Filter row: fields wrap onto new lines, actions sit at the end of the row */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
 .toolbar .field,
 .toolbar > label {
   display: flex;
@@ -36,8 +53,21 @@
 }
 .toolbar-action {
   margin-left: auto;
+  align-self: flex-end;
+}
+.toolbar button[type="submit"],
+.toolbar button:not(.toolbar-action) {
+  align-self: flex-end;
 }
 
+/* Table cells: numbers align right with tabular figures so columns line up */
+.table-wrap th.num,
+.table-wrap td.num {
+  font-variant-numeric: tabular-nums;
+}
+td.num {
+  text-align: right;
+}
 td .danger {
   margin-left: var(--space-1);
 }
@@ -46,6 +76,13 @@ td button {
   padding: 0 var(--space-2);
   font-size: var(--text-sm);
 }
+tbody td:first-child a.sku {
+  font-weight: 600;
+}
+.table-wrap {
+  -webkit-overflow-scrolling: touch;
+}
+
 .table-wrap + .empty-state,
 .toolbar + .empty-state {
   margin-top: var(--space-3);
@@ -59,12 +96,67 @@ td:has(> a.sku) a {
 a.sku {
   white-space: nowrap;
 }
+
+/* Pagination: a compact bar under the table, controls at the end */
+.pagination {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  padding-top: var(--space-2);
+}
+.pagination button {
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
+}
+.pagination span {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+}
+
+/* Loading and error states sit where the table would be */
+[role="status"] {
+  margin: var(--space-4) 0;
+  font-size: var(--text-md);
+}
+p.error,
+[role="alert"].error {
+  margin: var(--space-3) 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}
+.empty-state {
+  padding: var(--space-8) var(--space-4);
+}
+
 @media (max-width: 599px) {
   .col-narrow-hide {
     display: none;
   }
-}
-@media (max-width: 599px) {
+  .toolbar {
+    padding: var(--space-3);
+  }
+  .toolbar .field {
+    width: 100%;
+  }
+  .toolbar input,
+  .toolbar select {
+    width: 100%;
+    min-width: 0;
+  }
+  .toolbar-action {
+    margin-left: 0;
+  }
+  /* Keep the table scrollable inside its wrapper instead of stretching the page */
+  .table-wrap table {
+    min-width: 480px;
+  }
+  .table-wrap {
+    max-width: 100%;
+  }
   td.col-name {
     white-space: normal;
   }
@@ -72,5 +164,9 @@ a.sku {
   .table-wrap td {
     padding-left: var(--space-2);
     padding-right: var(--space-2);
+  }
+  .pagination {
+    justify-content: space-between;
+    gap: var(--space-2);
   }
 }
