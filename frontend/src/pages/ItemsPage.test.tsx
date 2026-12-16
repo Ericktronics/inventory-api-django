@@ -1,8 +1,14 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { downloadItemsCsv } from "../api/inventory.ts";
 import { rowOf } from "../test/dom.ts";
 import { CLERK_USER, makeItem, page, renderApp, STAFF_USER } from "../test/inventoryStub.tsx";
+
+vi.mock("../api/inventory.ts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../api/inventory.ts")>();
+  return { ...actual, downloadItemsCsv: vi.fn(async () => undefined) };
+});
 
 const ITEMS_PATH = "/api/v1/items/";
 
@@ -69,5 +75,47 @@ describe("ItemsPage", () => {
         `${ITEMS_PATH}?search=widget&is_active=false&min_price=5&ordering=-stock`,
       );
     });
+  });
+
+  it("downloads the CSV with the filters from the URL", async () => {
+    const user = userEvent.setup();
+    vi.mocked(downloadItemsCsv).mockClear();
+    renderApp("/items?search=widget&is_active=true", {
+      [`GET ${ITEMS_PATH}`]: () => page([]),
+    });
+    await screen.findByText("No items match these filters.");
+
+    await user.click(screen.getByRole("button", { name: "Download CSV" }));
+
+    expect(downloadItemsCsv).toHaveBeenCalledWith({ search: "widget", is_active: "true" });
+  });
+
+  it("shows an error when the CSV download fails", async () => {
+    const user = userEvent.setup();
+    vi.mocked(downloadItemsCsv).mockRejectedValueOnce(new Error("Export unavailable."));
+    renderApp("/items", { [`GET ${ITEMS_PATH}`]: () => page([]) });
+    await screen.findByText("No items match these filters.");
+
+    await user.click(screen.getByRole("button", { name: "Download CSV" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Export unavailable.");
+    expect(screen.getByRole("button", { name: "Download CSV" })).toBeEnabled();
+  });
+
+  it("disables the download button while the CSV is in flight", async () => {
+    const user = userEvent.setup();
+    let finish: () => void = () => {};
+    vi.mocked(downloadItemsCsv).mockImplementationOnce(
+      () => new Promise<void>((resolve) => (finish = resolve)),
+    );
+    renderApp("/items", { [`GET ${ITEMS_PATH}`]: () => page([]) });
+    await screen.findByText("No items match these filters.");
+
+    await user.click(screen.getByRole("button", { name: "Download CSV" }));
+
+    const busy = await screen.findByRole("button", { name: "Downloading…" });
+    expect(busy).toBeDisabled();
+    finish();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Download CSV" })).toBeEnabled());
   });
 });

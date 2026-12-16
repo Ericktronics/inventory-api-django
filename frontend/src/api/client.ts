@@ -75,11 +75,12 @@ export interface ApiFetchOptions {
  * request, so a cross-site page cannot ride on them (no CSRF surface). Auth is
  * the token only.
  */
-export async function apiFetch<T = unknown>(
+async function send(
   path: string,
-  { method = "GET", body, signal }: ApiFetchOptions = {},
-): Promise<T> {
-  const headers: Record<string, string> = { Accept: "application/json" };
+  { method = "GET", body, signal }: ApiFetchOptions,
+  accept: string,
+): Promise<Response> {
+  const headers: Record<string, string> = { Accept: accept };
   const token = getToken();
   if (token) headers.Authorization = `Token ${token}`;
   if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -92,12 +93,29 @@ export async function apiFetch<T = unknown>(
     signal,
   });
 
-  const data = response.status === 204 ? null : await readJson(response);
-
   if (response.status === 401 && token) {
     clearToken();
     window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
   }
+  return response;
+}
+
+export async function apiFetch<T = unknown>(
+  path: string,
+  options: ApiFetchOptions = {},
+): Promise<T> {
+  const response = await send(path, options, "application/json");
+  const data = response.status === 204 ? null : await readJson(response);
   if (!response.ok) throw toApiError(response, data);
   return data as T;
+}
+
+/**
+ * Same auth as apiFetch, but returns the raw body as a Blob (for file downloads).
+ * Error responses are still JSON and become ApiError.
+ */
+export async function apiFetchBlob(path: string, options: ApiFetchOptions = {}): Promise<Blob> {
+  const response = await send(path, options, "text/csv");
+  if (!response.ok) throw toApiError(response, await readJson(response));
+  return response.blob();
 }

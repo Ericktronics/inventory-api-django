@@ -1,20 +1,33 @@
 :root {
-  --color-page: #fafaf9;
+  /* Colour: calm neutral surfaces, one deep green accent. Pairs are checked
+     for WCAG AA in src/styles/contrast.test.ts. */
+  --color-page: #f7f7f5;
   --color-surface: #ffffff;
-  --color-border: #e4e4e0;
-  --color-text: #1c1c1a;
-  --color-muted: #63635e;
-  --color-accent: #1f5f4a;
-  --color-danger: #a4261d;
-  --color-warning: #8a5a00;
+  --color-border: #e3e3de;
+  --color-border-strong: #8a8a84;
+  --color-text: #1a1d1b;
+  --color-muted: #5c5f5a;
+  --color-accent: #1d5c48;
+  --color-accent-hover: #174a39;
+  --color-accent-soft: #e6f0ec;
+  --color-danger: #a1271e;
+  --color-warning: #7d5300;
+  --color-warning-soft: #fbf3e4;
+  --color-on-accent: #ffffff;
+  --color-focus: #1d5c48;
 
-  --font-sans: system-ui, sans-serif;
-  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  /* Type: system UI stack, one scale, tight line heights for dense data. */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  --text-xs: 12px;
   --text-sm: 13px;
   --text-md: 14px;
   --text-lg: 16px;
   --text-xl: 20px;
+  --leading-tight: 20px;
+  --leading-heading: 24px;
 
+  /* Spacing: 4px base grid. */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -23,7 +36,12 @@
   --space-6: 24px;
   --space-8: 32px;
 
-  --radius: 4px;
-  --nav-width: 200px;
+  /* Shape and elevation: softer corners, hairline borders, faint shadow. */
+  --radius: 6px;
+  --radius-lg: 10px;
+  --shadow-sm: 0 1px 2px rgba(26, 29, 27, 0.06);
+  --focus-ring-width: 2px;
+
+  --nav-width: 220px;
   --content-max: 1200px;
 }

@@ -137,7 +137,7 @@ export default function ItemForm({
   });
 
   return (
-    <form aria-label="Item" onSubmit={handleSubmit} noValidate>
+    <form aria-label="Item" className="item-form" onSubmit={handleSubmit} noValidate>
       <ErrorMessage error={formError} />
 
       <div className="field">

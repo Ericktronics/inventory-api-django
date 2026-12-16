@@ -133,6 +133,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/items/export/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description CSV of items. Accepts the same filters and ordering as the list. */
+        get: operations["v1_items_export_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/items/low-stock/": {
         parameters: {
             query?: never;
@@ -833,6 +850,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StockMovement"];
+                };
+            };
+        };
+    };
+    v1_items_export_retrieve: {
+        parameters: {
+            query?: {
+                category?: number;
+                is_active?: boolean;
+                max_price?: number;
+                min_price?: number;
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
                 };
             };
         };

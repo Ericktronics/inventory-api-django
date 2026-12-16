@@ -1,9 +1,12 @@
 """HTTP layer. Views stay thin: authorise, validate, delegate, serialise."""
 
+import csv
 from decimal import Decimal
 
 from django.db.models import Count, DecimalField, F, Sum, Value
 from django.db.models.functions import Coalesce
+from django.http import HttpResponse
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import status, viewsets
 from rest_framework.authtoken.models import Token
@@ -26,6 +29,17 @@ from catalog.api.serializers import (
 )
 from catalog.models import LOW_STOCK, Category, Item, StockMovement
 from common.permissions import IsStaffOrReadOnly
+
+CSV_COLUMNS = ["id", "sku", "name", "category", "price", "stock", "is_active"]
+# Spreadsheet apps run a cell starting with these characters as a formula.
+_FORMULA_PREFIXES = ("=", "+", "-", "@")
+
+
+def _csv_safe(value):
+    """Neutralise CSV formula injection by prefixing risky text cells with an apostrophe."""
+    if isinstance(value, str) and value.startswith(_FORMULA_PREFIXES):
+        return "'" + value
+    return value
 
 
 class LoginView(ObtainAuthToken):
@@ -105,6 +119,32 @@ class ItemViewSet(viewsets.ModelViewSet):
             )
         )
         return Response(InventorySummarySerializer(totals).data)
+
+    @extend_schema(responses={(200, "text/csv"): OpenApiTypes.STR}, filters=True)
+    @action(detail=False, pagination_class=None)
+    def export(self, request):
+        """CSV of items. Accepts the same filters and ordering as the list."""
+        queryset = self.filter_queryset(self.get_queryset())
+        response = HttpResponse(content_type="text/csv")
+        response["Content-Disposition"] = 'attachment; filename="items.csv"'
+        writer = csv.writer(response)
+        writer.writerow(CSV_COLUMNS)
+        for item in queryset.iterator():
+            writer.writerow(
+                [
+                    _csv_safe(value)
+                    for value in (
+                        item.pk,
+                        item.sku,
+                        item.name,
+                        item.category.name,
+                        item.price,
+                        item.stock,
+                        item.is_active,
+                    )
+                ]
+            )
+        return response
 
     @extend_schema(request=RecordMovementSerializer, responses={201: StockMovementSerializer})
     @action(detail=True, methods=["post"], permission_classes=[CanRecordMovement])
