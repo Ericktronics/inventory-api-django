@@ -402,6 +402,9 @@ td.sku {
     width: auto;
     overflow: visible;
   }
+  .app-nav a {
+    padding: var(--space-2) var(--space-3);
+  }
   .app-user {
     order: 1;
     margin-top: auto;
@@ -414,13 +417,6 @@ td.sku {
     padding: var(--space-6) var(--space-8);
     width: 100%;
   }
-}
-
-/* Login */
-.login-page {
-  max-width: 480px;
-  margin: var(--space-8) auto;
-  padding: 0 var(--space-4);
 }
 
 @media (prefers-reduced-motion: reduce) {
